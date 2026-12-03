@@ -1,0 +1,110 @@
+using Azure;
+
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+using SmartHome.Api.BackgroundServices;
+using SmartHome.Api.Abstractions;
+using SmartHome.Api.Clients;
+using SmartHome.Api.Data;
+using SmartHome.Api.Endpoints;
+using SmartHome.Api.Models;
+using SmartHome.Api.Services;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+	options.UseNpgsql(builder.Configuration.GetConnectionString("smarthome")));
+
+builder.Services.AddIdentity<User, IdentityRole>(options =>
+	{
+		options.User.RequireUniqueEmail = true;
+	})
+	.AddEntityFrameworkStores<AppDbContext>();
+
+builder.Services.ConfigureApplicationCookie(options =>
+{
+	options.Cookie.Name = "Smarthome";
+	options.Cookie.HttpOnly = true;
+	options.Cookie.SameSite = SameSiteMode.Lax;
+	options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+
+	options.Events.OnRedirectToLogin = context =>
+	{
+		context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+		return Task.CompletedTask;
+	};
+	options.Events.OnRedirectToAccessDenied = context =>
+	{
+		context.Response.StatusCode = StatusCodes.Status403Forbidden;
+		return Task.CompletedTask;
+	};
+});
+
+builder.Services.AddAuthorization();
+
+builder.Services.AddCors(options =>
+{
+	options.AddPolicy("Frontend", policy =>
+	{
+		policy.WithOrigins("http://localhost:5173")
+			.AllowAnyHeader()
+			.AllowAnyMethod()
+			.AllowCredentials();
+	});
+});
+
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+builder.Services.AddHttpClient<UrbanApiClient>(options =>
+{
+	options.BaseAddress = new Uri("https://urban-sense-api.azure-api.net/urban-sense/");
+	options.DefaultRequestHeaders.Add("Ocp-Apim-Subscription-Key", builder.Configuration["UrbanSense:Key"]);
+});
+builder.Services.AddSingleton<UrbanApiPoller>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<UrbanApiPoller>());
+
+
+var app = builder.Build();
+
+app.UseCors("Frontend");
+app.UseAuthentication();
+app.UseAuthorization();
+
+
+using (var scope = app.Services.CreateScope())
+{
+	var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+	await db.Database.MigrateAsync();
+	
+	var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+	await RoleSeeder.SeedRolesAsync(roleManager);
+}
+
+ILoggerFactory loggerFactory = LoggerFactory.Create(builder => builder.AddConsole());
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+    
+    // Dev only db check endpoint
+    app.MapGet("/health/db", async (AppDbContext db) =>
+	    await db.Database.CanConnectAsync()
+		    ? Results.Ok("Database reachable")
+		    : Results.Problem("Database not reachable"));
+    
+	app.MapGet("/test", (UrbanApiPoller poller) => poller.Latest.Values);
+}
+
+app.MapGet("/", () => "Hello World!");
+app.MapAuthEndpoints();
+
+app.MapGet("/devices/latest", (UrbanApiPoller poller) => poller.Latest.Values);
+
+app.MapGet("/devices/{deviceId}/telemetry", (string deviceId, UrbanApiPoller poller) =>
+	poller.Telemetry.TryGetValue(deviceId, out var history) ? Results.Ok(history) : Results.NotFound());
+
+app.Run();
