@@ -13,8 +13,14 @@ using SmartHome.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Configuration.AddUserSecrets<Program>(optional: true);
+
+var connectionString = builder.Environment.IsEnvironment("Testing")
+    ? builder.Configuration.GetConnectionString("smarthome_test")
+    : builder.Configuration.GetConnectionString("smarthome");
+
 builder.Services.AddDbContext<AppDbContext>(options =>
-	options.UseNpgsql(builder.Configuration.GetConnectionString("smarthome")));
+	options.UseNpgsql(connectionString));
 
 builder.Services.AddIdentity<User, IdentityRole>(options =>
 	{
@@ -108,3 +114,5 @@ app.MapGet("/devices/{deviceId}/telemetry", (string deviceId, UrbanApiPoller pol
 	poller.Telemetry.TryGetValue(deviceId, out var history) ? Results.Ok(history) : Results.NotFound());
 
 app.Run();
+
+public partial class Program { }

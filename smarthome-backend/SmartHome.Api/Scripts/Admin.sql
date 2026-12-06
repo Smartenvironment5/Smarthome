@@ -9,7 +9,7 @@ WITH input AS (
 	SELECT
 		'admin'               AS username,
 		'admin@example.com'   AS email,
-		'PASTE_HASH_HERE'     AS password_hash,
+		'2637a5c30af69a7bad877fdb65fbd78b'     AS password_hash,
 		DATE '1990-01-01'     AS birth_date,
 		'0600000000'          AS phone,
 		'Voorbeeldstraat 1'   AS address
