@@ -5,10 +5,16 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   server: {
-    // De backend heeft (nog) geen CORS; via deze proxy praat de browser alleen met Vite.
     proxy: {
+      '/api/auth': {
+        target: 'https://localhost:7083',
+        changeOrigin: true,
+        secure: false,
+      },
       '/api': {
-        target: 'http://localhost:5100', // poort uit launchSettings.json van SmartHome.Api
+        target: 'https://localhost:7083',
+        changeOrigin: true,
+        secure: false,
         rewrite: (path) => path.replace(/^\/api/, ''),
       },
     },
