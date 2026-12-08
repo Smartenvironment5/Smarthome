@@ -27,7 +27,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 	options.Cookie.Name = "Smarthome";
 	options.Cookie.HttpOnly = true;
 	options.Cookie.SameSite = SameSiteMode.Lax;
-	options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+	options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
 
 	options.Events.OnRedirectToLogin = context =>
 	{
@@ -41,13 +41,18 @@ builder.Services.ConfigureApplicationCookie(options =>
 	};
 });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+	options.AddPolicy("AdminOnly", policy => policy.RequireRole(AppRoles.Admin));
+	options.AddPolicy("HouseholdMember", policy =>
+		policy.RequireRole(AppRoles.Admin, AppRoles.Parent, AppRoles.Child));
+});
 
 builder.Services.AddCors(options =>
 {
 	options.AddPolicy("Frontend", policy =>
 	{
-		policy.WithOrigins("http://localhost:5173")
+		policy.WithOrigins("http://localhost:5173", "https://localhost:5173")
 			.AllowAnyHeader()
 			.AllowAnyMethod()
 			.AllowCredentials();
@@ -69,6 +74,12 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<UrbanApiPoller>())
 
 var app = builder.Build();
 
+if (!app.Environment.IsDevelopment())
+{
+	app.UseHsts();
+}
+
+app.UseHttpsRedirection();
 app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseAuthorization();
@@ -78,33 +89,33 @@ using (var scope = app.Services.CreateScope())
 {
 	var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 	await db.Database.MigrateAsync();
-	
+
 	var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
 	await RoleSeeder.SeedRolesAsync(roleManager);
 }
 
-ILoggerFactory loggerFactory = LoggerFactory.Create(builder => builder.AddConsole());
-
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
-    
-    // Dev only db check endpoint
-    app.MapGet("/health/db", async (AppDbContext db) =>
-	    await db.Database.CanConnectAsync()
-		    ? Results.Ok("Database reachable")
-		    : Results.Problem("Database not reachable"));
-    
+	app.UseSwagger();
+	app.UseSwaggerUI();
+
+
+	app.MapGet("/health/db", async (AppDbContext db) =>
+		await db.Database.CanConnectAsync()
+			? Results.Ok("Database reachable")
+			: Results.Problem("Database not reachable"));
+
 	app.MapGet("/test", (UrbanApiPoller poller) => poller.Latest.Values);
 }
 
 app.MapGet("/", () => "Hello World!");
 app.MapAuthEndpoints();
 
-app.MapGet("/devices/latest", (UrbanApiPoller poller) => poller.Latest.Values);
+app.MapGet("/devices/latest", (UrbanApiPoller poller) => poller.Latest.Values)
+	.RequireAuthorization("HouseholdMember");
 
 app.MapGet("/devices/{deviceId}/telemetry", (string deviceId, UrbanApiPoller poller) =>
-	poller.Telemetry.TryGetValue(deviceId, out var history) ? Results.Ok(history) : Results.NotFound());
+	poller.Telemetry.TryGetValue(deviceId, out var history) ? Results.Ok(history) : Results.NotFound())
+	.RequireAuthorization("HouseholdMember");
 
 app.Run();
