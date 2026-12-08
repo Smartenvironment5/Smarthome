@@ -92,13 +92,15 @@ using (var scope = app.Services.CreateScope())
 
 	var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
 	await RoleSeeder.SeedRolesAsync(roleManager);
+
+	var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+	await RoleSeeder.SeedAdminAsync(userManager);
 }
 
 if (app.Environment.IsDevelopment())
 {
 	app.UseSwagger();
 	app.UseSwaggerUI();
-
 
 	app.MapGet("/health/db", async (AppDbContext db) =>
 		await db.Database.CanConnectAsync()

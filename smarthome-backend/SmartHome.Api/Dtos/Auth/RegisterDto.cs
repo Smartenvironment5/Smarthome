@@ -6,5 +6,5 @@ public record RegisterDto(
 	string Password,
 	DateOnly BirthDate,
 	string PhoneNumber,
-	string Address
-	);
+	string Address,
+	string? Role = null);
