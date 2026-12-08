@@ -3,11 +3,13 @@ import LandingPage from './pages/LandingPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import MainLayout from './components/MainLayout.jsx'
 import { POLL_MS, fetchLatest } from './api/sensorService.js'
+import { logout } from './api/authService.js'
 
 export default function App() {
   const [screen, setScreen] = useState('landing') // landing | login | forgot | app
   const [devices, setDevices] = useState([]) // laatste meting per meetpunt
   const [error, setError] = useState('')
+  const [user, setUser] = useState(null) // { email, roles } uit de login-response
 
   useEffect(() => {
     if (screen !== 'app') return
@@ -38,19 +40,29 @@ export default function App() {
     return <LandingPage onLogin={() => setScreen('login')} />
   }
 
-  // shortcut: backend heeft nog geen login met rollen, dus iedereen is admin; vervangen door de rol uit de login-response.
-  const isAdmin = true
-
   if (screen === 'app') {
     return (
       <MainLayout
         devices={devices}
         error={error}
-        isAdmin={isAdmin}
-        onLogout={() => setScreen('login')}
+        isAdmin={user?.roles.includes('Admin') ?? false}
+        onLogout={async () => {
+          await logout().catch(() => {})
+          setUser(null)
+          setScreen('login')
+        }}
       />
     )
   }
 
-  return <LoginPage mode={screen} go={setScreen} />
+  return (
+    <LoginPage
+      mode={screen}
+      go={setScreen}
+      onLoggedIn={(u) => {
+        setUser(u)
+        setScreen('app')
+      }}
+    />
+  )
 }

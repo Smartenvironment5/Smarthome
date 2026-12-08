@@ -81,6 +81,12 @@ using (var scope = app.Services.CreateScope())
 	
 	var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
 	await RoleSeeder.SeedRolesAsync(roleManager);
+
+	if (app.Environment.IsDevelopment())
+	{
+		var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+		await AdminSeeder.SeedAdminAsync(userManager, app.Configuration);
+	}
 }
 
 ILoggerFactory loggerFactory = LoggerFactory.Create(builder => builder.AddConsole());
