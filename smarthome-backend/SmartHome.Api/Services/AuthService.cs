@@ -29,6 +29,10 @@ public class AuthService(
 			return RegisterResult.Failure(["Vul een geldige geboortedatum in."]);
 		}
 
+		var assignedRole = AppRoles.All.FirstOrDefault(
+			r => r.Equals(dto.Role?.Trim(), StringComparison.OrdinalIgnoreCase))
+			?? AppRoles.Parent;
+
 		var user = new User
 		{
 			UserName = dto.Username.Trim(),
@@ -44,14 +48,14 @@ public class AuthService(
 			return RegisterResult.Failure(createResult.Errors.Select(e => e.Description));
 		}
 
-		var roleResult = await userManager.AddToRoleAsync(user, AppRoles.Parent);
+		var roleResult = await userManager.AddToRoleAsync(user, assignedRole);
 		if (!roleResult.Succeeded)
 		{
 			await userManager.DeleteAsync(user);
 			return RegisterResult.Failure(roleResult.Errors.Select(e => e.Description));
 		}
 
-		return RegisterResult.Success(new UserInfoDto(user.Email!, [AppRoles.Parent]));
+		return RegisterResult.Success(new UserInfoDto(user.Email!, [assignedRole]));
 	}
 
     public async Task<UserInfoDto?> LoginAsync(LoginDto dto)
@@ -82,6 +86,6 @@ public class AuthService(
 
     public UserInfoDto GetUserInfo(ClaimsPrincipal principal) =>
         new(
-            principal.Identity?.Name ?? string.Empty,
+            principal.FindFirstValue(ClaimTypes.Email) ?? principal.Identity?.Name ?? string.Empty,
             principal.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList());
 }

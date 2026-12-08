@@ -3,11 +3,26 @@ import LandingPage from './pages/LandingPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import MainLayout from './components/MainLayout.jsx'
 import { POLL_MS, fetchLatest } from './api/sensorService.js'
+import { fetchCurrentUser, logoutUser } from './api/userService.js'
 
 export default function App() {
   const [screen, setScreen] = useState('landing') // landing | login | forgot | app
+  const [user, setUser] = useState(null)
   const [devices, setDevices] = useState([]) // laatste meting per meetpunt
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    let cancelled = false
+    fetchCurrentUser().then((me) => {
+      if (!cancelled && me?.email) {
+        setUser(me)
+        setScreen('app')
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     if (screen !== 'app') return
@@ -19,9 +34,9 @@ export default function App() {
         if (stop) return
         setError('')
         setDevices(list.toSorted((a, b) => a.deviceId.localeCompare(b.deviceId)))
-      } catch {
+      } catch (err) {
         if (!stop) {
-          setError('Backend niet bereikbaar. Controleer of de API draait en probeer het opnieuw.')
+          setError(err.message || 'Backend niet bereikbaar. Controleer of de API draait en probeer het opnieuw.')
         }
       }
     }
@@ -38,8 +53,7 @@ export default function App() {
     return <LandingPage onLogin={() => setScreen('login')} />
   }
 
-  // shortcut: backend heeft nog geen login met rollen, dus iedereen is admin; vervangen door de rol uit de login-response.
-  const isAdmin = true
+  const isAdmin = Boolean(user?.roles?.includes('Admin'))
 
   if (screen === 'app') {
     return (
@@ -47,10 +61,24 @@ export default function App() {
         devices={devices}
         error={error}
         isAdmin={isAdmin}
-        onLogout={() => setScreen('login')}
+        onLogout={async () => {
+          await logoutUser()
+          setUser(null)
+          setDevices([])
+          setScreen('login')
+        }}
       />
     )
   }
 
-  return <LoginPage mode={screen} go={setScreen} />
+  return (
+    <LoginPage
+      mode={screen}
+      go={setScreen}
+      onLoggedIn={(loggedInUser) => {
+        setUser(loggedInUser)
+        setScreen('app')
+      }}
+    />
+  )
 }

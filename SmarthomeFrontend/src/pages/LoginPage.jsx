@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { Logo } from './LandingPage.jsx'
+import { loginUser } from '../api/userService.js'
 
-export default function LoginPage({ mode, go }) {
+export default function LoginPage({ mode, go, onLoggedIn }) {
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
   const [error, setError] = useState('')
   const [resetSent, setResetSent] = useState(false)
+  const [busy, setBusy] = useState(false)
 
   const switchTo = (m) => {
     setError('')
@@ -13,15 +15,23 @@ export default function LoginPage({ mode, go }) {
     go(m)
   }
 
-  // shortcut: backend heeft nog geen login-endpoint; alleen lege velden worden gecontroleerd.
-  const doLogin = (e) => {
+  const doLogin = async (e) => {
     e.preventDefault()
     if (!email) return setError('E-mail niet ingevuld')
     if (!pw) return setError('Wachtwoord niet ingevuld')
-    go('app')
+
+    setError('')
+    setBusy(true)
+    try {
+      const user = await loginUser(email.trim(), pw)
+      onLoggedIn(user)
+    } catch (err) {
+      setError(err instanceof TypeError ? 'Backend niet bereikbaar. Controleer of de API draait.' : err.message)
+    } finally {
+      setBusy(false)
+    }
   }
 
-  // shortcut: nog geen reset-endpoint in de backend; alleen de melding uit het ontwerp.
   const doReset = (e) => {
     e.preventDefault()
     if (!email) return setError('E-mail niet ingevuld')
@@ -55,7 +65,7 @@ export default function LoginPage({ mode, go }) {
                 <button type="button" className="link-btn right" onClick={() => switchTo('forgot')}>Wachtwoord vergeten?</button>
                 {error && <div className="error" role="alert">{error}</div>}
               </div>
-              <button className="btn-primary block">Log in</button>
+              <button className="btn-primary block" disabled={busy}>{busy ? 'Bezig…' : 'Log in'}</button>
             </form>
           ) : (
             <form className="auth-form" onSubmit={doReset} noValidate>
