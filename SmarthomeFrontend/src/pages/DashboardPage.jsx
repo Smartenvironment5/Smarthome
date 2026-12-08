@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import SensorChart from '../components/SensorChart.jsx'
 import { Badge } from '../components/SensorCard.jsx'
-import { POLL_MS, fetchTelemetry } from '../api/sensorService.js'
+import { POLL_MS, fetchTelemetry, fetchWeatherHistory } from '../api/sensorService.js'
 import { METRICS, fmt, statusOf, timeOf } from '../utils/formatters.js'
 
 const KEYS = Object.keys(METRICS)
@@ -10,6 +10,8 @@ export default function DashboardPage({ latest }) {
   const [metric, setMetric] = useState('temperature')
   const [readings, setReadings] = useState(null) // null = laden
   const [error, setError] = useState('')
+  const [buiten, setBuiten] = useState([]) // buitenweer van de afgelopen uren
+  const [metBuiten, setMetBuiten] = useState(false) // binnen en buiten vergelijken aan/uit
   const id = latest.deviceId
 
   useEffect(() => {
@@ -33,28 +35,53 @@ export default function DashboardPage({ latest }) {
     }
   }, [id])
 
+  // Buitenweer ophalen, elke 15 minuten (zo vaak ververst Open-Meteo)
+  useEffect(() => {
+    async function loadBuiten() {
+      try {
+        setBuiten(await fetchWeatherHistory())
+      } catch {
+        setBuiten([]) // dan is er geen vergelijk-knop
+      }
+    }
+    loadBuiten()
+    const timer = setInterval(loadBuiten, 15 * 60 * 1000)
+    return () => clearInterval(timer)
+  }, [])
+
   const from = readings?.[0] && new Date(readings[0].timestamp).toLocaleString('nl-NL', { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' })
-  const m = METRICS[metric] // undefined bij 'compare'
+  const m = METRICS[metric]
 
   return (
     <div className="stack">
       <div className="card chart-card">
         <div className="chart-head">
           <div>
-            <div className="chart-title">{m ? `${m.label} (${m.unit})` : 'Temperatuur vs. luchtvochtigheid'}</div>
+            <div className="chart-title">
+              {metBuiten ? `${m.label} binnen en buiten (${m.unit})` : `${m.label} (${m.unit})`}
+            </div>
             <div className="muted small">
-              {from ? `Sinds ${from}` : 'Historie'} · {latest.deviceName}{m && ` · grens ${m.lo}–${m.hi} ${m.unit}`}
+              {from ? `Sinds ${from}` : 'Historie'} · {latest.deviceName}
+              {metBuiten ? ' (Urban Sense) en Rijswijk (Open-Meteo)' : ` · grens ${m.lo}–${m.hi} ${m.unit}`}
             </div>
           </div>
           <div className="tabs">
             {KEYS.map((k) => (
               <button key={k} className={k === metric ? 'active' : ''} onClick={() => setMetric(k)}>{METRICS[k].label}</button>
             ))}
-            <button className={metric === 'compare' ? 'active' : ''} onClick={() => setMetric('compare')}>Vergelijk</button>
           </div>
         </div>
         <div className="chart-box">
-          {error ? <p className="error">{error}</p> : readings === null ? <p className="muted">Historie laden…</p> : <SensorChart readings={readings} metric={metric} />}
+          {error ? <p className="error">{error}</p> : readings === null ? <p className="muted">Historie laden…</p> : (
+            <SensorChart
+              readings={readings}
+              metric={metric}
+              buiten={buiten}
+              metBuiten={metBuiten}
+              onToggleBuiten={() => setMetBuiten(!metBuiten)}
+              meetpunt={latest.deviceName}
+            />
+          )}
         </div>
       </div>
 
