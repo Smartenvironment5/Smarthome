@@ -29,6 +29,11 @@ public class AuthService(
 			return RegisterResult.Failure(["Vul een geldige geboortedatum in."]);
 		}
 
+		if (!AppRoles.All.Contains(dto.Role))
+		{
+			return RegisterResult.Failure(["Kies een geldige rol."]);
+		}
+
 		var user = new User
 		{
 			UserName = dto.Username.Trim(),
@@ -44,14 +49,14 @@ public class AuthService(
 			return RegisterResult.Failure(createResult.Errors.Select(e => e.Description));
 		}
 
-		var roleResult = await userManager.AddToRoleAsync(user, AppRoles.Parent);
+		var roleResult = await userManager.AddToRoleAsync(user, dto.Role);
 		if (!roleResult.Succeeded)
 		{
 			await userManager.DeleteAsync(user);
 			return RegisterResult.Failure(roleResult.Errors.Select(e => e.Description));
 		}
 
-		return RegisterResult.Success(new UserInfoDto(user.Email!, [AppRoles.Parent]));
+		return RegisterResult.Success(new UserInfoDto(user.Email!, [dto.Role]));
 	}
 
     public async Task<UserInfoDto?> LoginAsync(LoginDto dto)
