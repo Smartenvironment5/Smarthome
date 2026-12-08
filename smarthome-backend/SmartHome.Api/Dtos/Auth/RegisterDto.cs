@@ -1,5 +1,8 @@
+using SmartHome.Api.Models;
+
 namespace SmartHome.Api.Dtos.Auth;
 
+// Role is optioneel: zonder rol wordt het een Parent (zoals eerst).
 public record RegisterDto(
 	string Username,
 	string Email,
@@ -7,4 +10,5 @@ public record RegisterDto(
 	DateOnly BirthDate,
 	string PhoneNumber,
 	string Address,
-	string? Role = null);
+	string Role = AppRoles.Parent
+	);

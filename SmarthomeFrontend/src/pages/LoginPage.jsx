@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Logo } from './LandingPage.jsx'
-import { loginUser } from '../api/userService.js'
+import { login } from '../api/authService.js'
 
 export default function LoginPage({ mode, go, onLoggedIn }) {
   const [email, setEmail] = useState('')
@@ -23,7 +23,7 @@ export default function LoginPage({ mode, go, onLoggedIn }) {
     setError('')
     setBusy(true)
     try {
-      const user = await loginUser(email.trim(), pw)
+      const user = await login(email.trim(), pw)
       onLoggedIn(user)
     } catch (err) {
       setError(err instanceof TypeError ? 'Backend niet bereikbaar. Controleer of de API draait.' : err.message)

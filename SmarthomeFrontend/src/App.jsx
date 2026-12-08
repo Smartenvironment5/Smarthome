@@ -3,11 +3,12 @@ import LandingPage from './pages/LandingPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import MainLayout from './components/MainLayout.jsx'
 import { POLL_MS, fetchLatest } from './api/sensorService.js'
-import { fetchCurrentUser, logoutUser } from './api/userService.js'
+import { fetchCurrentUser } from './api/userService.js'
+import { logout } from './api/authService.js'
 
 export default function App() {
   const [screen, setScreen] = useState('landing') // landing | login | forgot | app
-  const [user, setUser] = useState(null)
+  const [user, setUser] = useState(null) // { email, roles } uit de login-response
   const [devices, setDevices] = useState([]) // laatste meting per meetpunt
   const [error, setError] = useState('')
 
@@ -53,16 +54,14 @@ export default function App() {
     return <LandingPage onLogin={() => setScreen('login')} />
   }
 
-  const isAdmin = Boolean(user?.roles?.includes('Admin'))
-
   if (screen === 'app') {
     return (
       <MainLayout
         devices={devices}
         error={error}
-        isAdmin={isAdmin}
+        isAdmin={user?.roles?.includes('Admin') ?? false}
         onLogout={async () => {
-          await logoutUser()
+          await logout().catch(() => {})
           setUser(null)
           setDevices([])
           setScreen('login')
@@ -75,8 +74,8 @@ export default function App() {
     <LoginPage
       mode={screen}
       go={setScreen}
-      onLoggedIn={(loggedInUser) => {
-        setUser(loggedInUser)
+      onLoggedIn={(u) => {
+        setUser(u)
         setScreen('app')
       }}
     />

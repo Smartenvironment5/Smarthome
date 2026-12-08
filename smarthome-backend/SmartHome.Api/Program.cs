@@ -93,8 +93,11 @@ using (var scope = app.Services.CreateScope())
 	var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
 	await RoleSeeder.SeedRolesAsync(roleManager);
 
-	var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
-	await RoleSeeder.SeedAdminAsync(userManager);
+	if (app.Environment.IsDevelopment())
+	{
+		var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+		await AdminSeeder.SeedAdminAsync(userManager, app.Configuration);
+	}
 }
 
 if (app.Environment.IsDevelopment())
