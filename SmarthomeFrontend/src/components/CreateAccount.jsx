@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { createUser } from '../api/userService.js'
 
 // Rollen uit het analysedossier (van laag naar hoog); value = rolnaam in de backend (AppRoles).
-// Let op: de backend negeert de gekozen rol nog en maakt altijd een Ouder (Parent) aan.
 const ROLES = [
   { value: 'Child', label: 'Kind' },
   { value: 'Parent', label: 'Ouder' },
@@ -38,7 +37,7 @@ export default function CreateAccount() {
     setBusy(true)
     try {
       const created = await createUser(form)
-      // Toon de rol die de backend echt heeft gegeven, niet de gekozen rol.
+      // Toon de rol die de backend heeft gegeven.
       const roles = created.roles.map((r) => ROLES.find((x) => x.value === r)?.label ?? r).join(', ')
       setDone(`Account voor ${created.email} is aangemaakt (rol: ${roles}).`)
       setForm(EMPTY)
