@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Logo } from './LandingPage.jsx'
+import { login } from '../api/authService.js'
 
-export default function LoginPage({ mode, go }) {
+export default function LoginPage({ mode, go, onLoggedIn }) {
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
   const [error, setError] = useState('')
@@ -13,12 +14,15 @@ export default function LoginPage({ mode, go }) {
     go(m)
   }
 
-  // shortcut: backend heeft nog geen login-endpoint; alleen lege velden worden gecontroleerd.
-  const doLogin = (e) => {
+  const doLogin = async (e) => {
     e.preventDefault()
     if (!email) return setError('E-mail niet ingevuld')
     if (!pw) return setError('Wachtwoord niet ingevuld')
-    go('app')
+    try {
+      onLoggedIn(await login(email, pw))
+    } catch (err) {
+      setError(err instanceof TypeError ? 'Backend niet bereikbaar. Probeer het later opnieuw.' : err.message)
+    }
   }
 
   // shortcut: nog geen reset-endpoint in de backend; alleen de melding uit het ontwerp.
