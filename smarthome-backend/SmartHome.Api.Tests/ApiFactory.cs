@@ -65,7 +65,7 @@ public class ApiFactory : WebApplicationFactory<Program>
         return host;
     }
 
-    public async Task<HttpClient> MaakClientAsync(string? rol = null, Boolean login = false)
+    public async Task<HttpClient> MaakClientAsync(string? rol = null)
     {
 
 
@@ -84,8 +84,8 @@ public class ApiFactory : WebApplicationFactory<Program>
         var date = new DateOnly(2000, 2, 1);
         var phonenumber = "123123123";
         var adress = "testadres";
-        var Password = "Test123!";
-        var registerUser = new RegisterDto(username, email, Password, date, phonenumber, adress);
+        var password = "Test123!";
+        var registerUser = new RegisterDto(username, email, password, date, phonenumber, adress);
 
 
 
@@ -97,13 +97,13 @@ public class ApiFactory : WebApplicationFactory<Program>
 
         await userManager.AddToRoleAsync(user!, rol);
 
-        var loginUser = new LoginDto(email, Password);
+        var loginUser = new LoginDto(email, password);
 
 
 
         await client.PostAsJsonAsync("/UserManager/Login", loginUser);
+        
         return client;
     }
-
 }
 

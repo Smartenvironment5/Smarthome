@@ -65,42 +65,74 @@ public class UserTests(ApiFactory factory)
     }
 
 
-    // [Fact]
-    // public async Task Login_juist_Geeft_Cookie_200()
-    // {
-    //     //Arrange
-    //     var client = factory.CreateClient();
-    //     var email = $"{Guid.NewGuid()}@test.nl";
-    //     var password = "Test123!";
-    //     await client.PostAsJsonAsync("/api/auth/register", new { email, password });
+    [Fact]
+    public async Task Login_juist_Geeft_Cookie_200()
+    {
+        //Arrange
+        var client = factory.CreateClient();
+        await client.PostAsJsonAsync("/api/auth/Login", new LoginDto("admin@example.com", "Admin123!"));
+        var username = $"testuser{Guid.NewGuid()}";
+        var email = $"{Guid.NewGuid()}@test.nl";
+        var date = new DateOnly(2000, 2, 1);
+        var phonenumber = $"{Guid.NewGuid()}";
+        var adress = $"{Guid.NewGuid()}";
+        var password = "Test123!";
+        var register = await client.PostAsJsonAsync("/api/auth/register", new RegisterDto(username, email, password, date, phonenumber, adress));
 
 
-    //     //Act
-    //     var response = await client.PostAsJsonAsync("/api/auth/login", new { email, password });
 
-    //     //Assert
-    //     Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    //     Assert.True(response.Headers.Contains("Set-Cookie"));
-    // }
+        //Act
+        var response = await client.PostAsJsonAsync("/api/auth/login", new LoginDto( email, password ));
 
-    // [Fact]
-    // public async Task Login_fout_Wachtwoord_401()
-    // {
-    //     //Arrange
-    //     var client = factory.CreateClient();
-    //     var email = $"{Guid.NewGuid()}@test.nl";
-    //     var password = "Test123!";
-    //     var wrongPassword = "FoutWachtwoord1!";
-    //     await client.PostAsJsonAsync("/api/auth/register", new { email, password });
+        //Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var me = await client.GetFromJsonAsync<UserInfoDto>("/api/auth/me");
+        Assert.True(response.Headers.Contains("Set-Cookie"));
 
-    //     // Act
-    //     var response = await client.PostAsJsonAsync("/api/auth/login", new { email, password = wrongPassword });
+    }
 
-    //     // Assert
-    //     Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-    // }
+    [Fact]
+    public async Task Login_fout_Wachtwoord_401()
+    {
+        //Arrange
+        var client = factory.CreateClient();
+        var email = $"{Guid.NewGuid()}@test.nl";
+        var password = "Test123!";
+        var wrongPassword = "FoutWachtwoord1!";
+        await client.PostAsJsonAsync("/api/auth/register", new { email, password });
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/auth/login", new { email, password = wrongPassword });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
 
 
-    
+        [Fact]
+    public async Task Me_zonder_login_geeft_401()
+    {
+        //arrange
+        var client = factory.CreateClient();
+
+        // Act
+        var response = await client.GetAsync("/api/auth/me");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Me_met_login_geeft_200()
+    {
+        //arrange
+        var client = await factory.MaakClientAsync("parent");
+
+        // Act
+        var response = await client.GetAsync("/api/auth/me");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
 
 }
