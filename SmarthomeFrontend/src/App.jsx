@@ -3,8 +3,7 @@ import LandingPage from './pages/LandingPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import MainLayout from './components/MainLayout.jsx'
 import { POLL_MS, fetchLatest } from './api/sensorService.js'
-import { fetchCurrentUser } from './api/userService.js'
-import { logout } from './api/authService.js'
+import { fetchCurrentUser, logout } from './api/authService.js'
 
 export default function App() {
   const [screen, setScreen] = useState('landing') // landing | login | forgot | app

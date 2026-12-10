@@ -43,7 +43,6 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 builder.Services.AddAuthorization(options =>
 {
-	options.AddPolicy("AdminOnly", policy => policy.RequireRole(AppRoles.Admin));
 	options.AddPolicy("HouseholdMember", policy =>
 		policy.RequireRole(AppRoles.Admin, AppRoles.Parent, AppRoles.Child));
 });

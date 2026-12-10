@@ -14,14 +14,6 @@ export async function createUser(user) {
   return res.json()
 }
 
-export async function fetchCurrentUser() {
-  const res = await fetch('/api/auth/me', {
-    credentials: 'include',
-  })
-  if (!res.ok) return null
-  return res.json()
-}
-
 // Bij 400 stuurt de backend een ValidationProblem: { errors: { registratie: ['...'] } }.
 async function problemText(res) {
   const body = await res.json().catch(() => null)
