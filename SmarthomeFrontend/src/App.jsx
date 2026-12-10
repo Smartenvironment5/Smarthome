@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import LandingPage from './pages/LandingPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import MainLayout from './components/MainLayout.jsx'
@@ -11,6 +11,7 @@ export default function App() {
   const [devices, setDevices] = useState([]) // laatste meting per meetpunt
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [poging, setPoging] = useState(0)
 
   useEffect(() => {
     let cancelled = false
@@ -25,26 +26,32 @@ export default function App() {
     }
   }, [])
 
-  const loadDevices = useCallback(async () => {
-    try {
-      const list = await fetchLatest()
-      setError('')
-      setDevices(list.toSorted((a, b) => a.deviceId.localeCompare(b.deviceId)))
-    } catch (err) {
-      setDevices([])
-      setError(err.message || 'Backend niet bereikbaar. Controleer of de API draait en probeer het opnieuw.')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
   useEffect(() => {
     if (screen !== 'app') return
-    setLoading(true)
-    loadDevices()
-    const id = setInterval(loadDevices, POLL_MS)
-    return () => clearInterval(id)
-  }, [screen, loadDevices])
+    let stop = false
+    async function load() {
+      try {
+        const list = await fetchLatest()
+        if (!stop) {
+          setError('')
+          setDevices(list.toSorted((a, b) => a.deviceId.localeCompare(b.deviceId)))
+        }
+      } catch (err) {
+        if (!stop) {
+          setDevices([])
+          setError(err.message || 'Backend niet bereikbaar. Controleer of de API draait en probeer het opnieuw.')
+        }
+      } finally {
+        if (!stop) setLoading(false)
+      }
+    }
+    load()
+    const id = setInterval(load, POLL_MS)
+    return () => {
+      stop = true
+      clearInterval(id)
+    }
+  }, [screen, poging])
 
   if (screen === 'landing') {
     return <LandingPage onLogin={() => setScreen('login')} />
@@ -56,12 +63,13 @@ export default function App() {
         devices={devices}
         loading={loading}
         error={error}
-        onRetry={loadDevices}
+        onRetry={() => setPoging((p) => p + 1)}
         isAdmin={user?.roles?.includes('Admin') ?? false}
         onLogout={async () => {
           await logout().catch(() => {})
           setUser(null)
           setDevices([])
+          setLoading(true)
           setError('')
           setScreen('login')
         }}
