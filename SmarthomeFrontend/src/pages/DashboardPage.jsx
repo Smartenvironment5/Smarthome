@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import SensorChart from '../components/SensorChart.jsx'
 import { Badge } from '../components/SensorCard.jsx'
 import { POLL_MS, fetchTelemetry, fetchWeatherHistory } from '../api/sensorService.js'
@@ -8,32 +8,28 @@ const KEYS = Object.keys(METRICS)
 
 export default function DashboardPage({ latest }) {
   const [metric, setMetric] = useState('temperature')
-  const [readings, setReadings] = useState(null) // null = laden
+  const [readings, setReadings] = useState(null) // null = laden of niet beschikbaar
   const [error, setError] = useState('')
   const [buiten, setBuiten] = useState([]) // buitenweer van de afgelopen uren
   const [metBuiten, setMetBuiten] = useState(false) // binnen en buiten vergelijken aan/uit
   const id = latest.deviceId
 
-  useEffect(() => {
-    let stop = false
-    async function load() {
-      try {
-        const list = await fetchTelemetry(id)
-        if (!stop) {
-          setReadings(list)
-          setError('')
-        }
-      } catch {
-        if (!stop) setError('Historie kon niet worden opgehaald. Probeer het later opnieuw.')
-      }
-    }
-    load()
-    const timer = setInterval(load, POLL_MS)
-    return () => {
-      stop = true
-      clearInterval(timer)
+  const loadHistory = useCallback(async () => {
+    try {
+      const list = await fetchTelemetry(id)
+      setReadings(list)
+      setError('')
+    } catch (err) {
+      setReadings(null)
+      setError(err.message || 'Historie kon niet worden opgehaald. Probeer het later opnieuw.')
     }
   }, [id])
+
+  useEffect(() => {
+    loadHistory()
+    const timer = setInterval(loadHistory, POLL_MS)
+    return () => clearInterval(timer)
+  }, [loadHistory])
 
   // Buitenweer ophalen, elke 15 minuten (zo vaak ververst Open-Meteo)
   useEffect(() => {
@@ -72,7 +68,23 @@ export default function DashboardPage({ latest }) {
           </div>
         </div>
         <div className="chart-box">
-          {error ? <p className="error">{error}</p> : readings === null ? <p className="muted">Historie laden…</p> : (
+          {error ? (
+            <div className="chart-placeholder" role="alert">
+              <div className="icon-box error-box">
+                <span className="ms" aria-hidden="true">show_chart</span>
+              </div>
+              <div className="placeholder-title">Grafiek niet beschikbaar</div>
+              <p className="placeholder-text">{error}</p>
+              <button type="button" className="btn-retry" onClick={loadHistory}>
+                <span className="ms" aria-hidden="true">refresh</span>
+                Opnieuw proberen
+              </button>
+            </div>
+          ) : readings === null ? (
+            <div className="chart-placeholder">
+              <p className="muted">Historie laden…</p>
+            </div>
+          ) : (
             <SensorChart
               readings={readings}
               metric={metric}
@@ -105,7 +117,7 @@ export default function DashboardPage({ latest }) {
             <div className="icon-box"><span className="ms" aria-hidden="true">sensors</span></div>
             Metingen
           </div>
-          <div className="big">{latest.msgCount.toLocaleString('nl-NL')}</div>
+          <div className="big">{(latest.msgCount ?? 0).toLocaleString('nl-NL')}</div>
           <div className="muted small">{latest.deviceName} · gemeten {timeOf(latest.timestamp)}</div>
         </div>
       </div>
