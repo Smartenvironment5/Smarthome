@@ -3,6 +3,7 @@ import Navbar, { AccountTopbar } from './Navbar.jsx'
 import CreateAccount from './CreateAccount.jsx'
 import SensorDashboard from './SensorDashboard.jsx'
 import DashboardPage from '../pages/DashboardPage.jsx'
+import ProfilePage from '../pages/ProfilePage.jsx'
 import { timeOf } from '../utils/formatters.js'
 
 export default function MainLayout({ devices, error, isAdmin, onLogout }) {
@@ -11,10 +12,12 @@ export default function MainLayout({ devices, error, isAdmin, onLogout }) {
   const room = devices.find((d) => d.deviceId === view)
   const isAccount = isAdmin && view === 'account'
   const lastTs = devices.map((d) => d.timestamp).sort().at(-1)
+  const isProfile = view === 'profile'
 
   const nav = [{ id: 'overview', icon: 'dashboard', label: 'Overzicht' }].concat(
     devices.map((d) => ({ id: d.deviceId, icon: 'sensors', label: d.deviceName })),
   )
+  nav.push({ id: 'profile', icon: 'account_circle', label: 'Mijn profiel' }) // onderaan in de zijbalk
   const go = (id) => {
     setView(id)
     setMenu(false)
@@ -23,6 +26,7 @@ export default function MainLayout({ devices, error, isAdmin, onLogout }) {
   let crumb = `Alle kamers${lastTs ? ` · laatst bijgewerkt ${timeOf(lastTs)}` : ''}`
   let title = 'Overzicht'
   if (room) [crumb, title] = [`Overzicht / ${room.deviceName}`, room.deviceName]
+  if (isProfile) [crumb, title] = ['Account', 'Mijn profiel']
   if (isAccount) [crumb, title] = ['Beheer', 'Account aanmaken']
 
   return (
@@ -40,7 +44,9 @@ export default function MainLayout({ devices, error, isAdmin, onLogout }) {
           onLogout={onLogout}
         />
 
-        {isAccount ? (
+        {isProfile ? (
+          <ProfilePage />
+        ) : isAccount ? (
           <CreateAccount />
         ) : (
           <>

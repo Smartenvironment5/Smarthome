@@ -117,6 +117,7 @@ if (app.Environment.IsDevelopment())
 app.MapGet("/", () => "Hello World!");
 app.MapAuthEndpoints();
 app.MapWeatherEndpoints(); // buitenweer (Open-Meteo): /weather en /weather/history
+app.MapProfileEndpoints(); // eigen profiel: /profile
 
 app.MapGet("/devices/latest", (UrbanApiPoller poller) => poller.Latest.Values)
 	.RequireAuthorization("HouseholdMember");
