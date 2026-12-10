@@ -67,6 +67,8 @@ builder.Services.AddHttpClient<UrbanApiClient>(options =>
 	options.BaseAddress = new Uri("https://urban-sense-api.azure-api.net/urban-sense/");
 	options.DefaultRequestHeaders.Add("Ocp-Apim-Subscription-Key", builder.Configuration["UrbanSense:Key"]);
 });
+// Weer-API (Open-Meteo): gratis, geen key nodig
+builder.Services.AddHttpClient("weer", c => c.BaseAddress = new Uri("https://api.open-meteo.com/v1/"));
 builder.Services.AddSingleton<UrbanApiPoller>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<UrbanApiPoller>());
 
@@ -114,6 +116,7 @@ if (app.Environment.IsDevelopment())
 
 app.MapGet("/", () => "Hello World!");
 app.MapAuthEndpoints();
+app.MapWeatherEndpoints(); // buitenweer (Open-Meteo): /weather en /weather/history
 
 app.MapGet("/devices/latest", (UrbanApiPoller poller) => poller.Latest.Values)
 	.RequireAuthorization("HouseholdMember");
