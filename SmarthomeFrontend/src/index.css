@@ -147,3 +147,14 @@ select { height: 52px; border-radius: 14px; border: 1.5px solid #aaa; background
 .chart-wrap { display: flex; flex-direction: column; gap: 8px; height: 100%; }
 .chart-wrap .tabs { align-self: flex-start; }
 .chart-canvas { position: relative; flex: 1; min-height: 0; }
+
+
+/* Knoppen boven de grafiek: periode links, vergelijken met buiten rechts */
+.chart-tools { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+/* Regel met binnen, buiten en het verschil */
+.vergelijk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; font-size: 14px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+.dot.binnen { background: #695C49; }
+.dot.buiten { background: #3E7C99; }
+/* Op een telefoon is de grafiek hoger, anders past hij niet onder de knoppen */
+@media (max-width: 700px) { .chart-box { height: 420px; } }
