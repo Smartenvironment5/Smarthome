@@ -9,7 +9,9 @@ export default function App() {
   const [screen, setScreen] = useState('landing') // landing | login | forgot | app
   const [user, setUser] = useState(null) // { email, roles } uit de login-response
   const [devices, setDevices] = useState([]) // laatste meting per meetpunt
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [poging, setPoging] = useState(0)
 
   useEffect(() => {
     let cancelled = false
@@ -27,27 +29,29 @@ export default function App() {
   useEffect(() => {
     if (screen !== 'app') return
     let stop = false
-
     async function load() {
       try {
         const list = await fetchLatest()
-        if (stop) return
-        setError('')
-        setDevices(list.toSorted((a, b) => a.deviceId.localeCompare(b.deviceId)))
+        if (!stop) {
+          setError('')
+          setDevices(list.toSorted((a, b) => a.deviceId.localeCompare(b.deviceId)))
+        }
       } catch (err) {
         if (!stop) {
+          setDevices([])
           setError(err.message || 'Backend niet bereikbaar. Controleer of de API draait en probeer het opnieuw.')
         }
+      } finally {
+        if (!stop) setLoading(false)
       }
     }
-
     load()
     const id = setInterval(load, POLL_MS)
     return () => {
       stop = true
       clearInterval(id)
     }
-  }, [screen])
+  }, [screen, poging])
 
   if (screen === 'landing') {
     return <LandingPage onLogin={() => setScreen('login')} />
@@ -57,12 +61,16 @@ export default function App() {
     return (
       <MainLayout
         devices={devices}
+        loading={loading}
         error={error}
+        onRetry={() => setPoging((p) => p + 1)}
         isAdmin={user?.roles?.includes('Admin') ?? false}
         onLogout={async () => {
           await logout().catch(() => {})
           setUser(null)
           setDevices([])
+          setLoading(true)
+          setError('')
           setScreen('login')
         }}
       />
