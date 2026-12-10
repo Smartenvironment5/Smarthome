@@ -1,12 +1,6 @@
 import { useState } from 'react'
 import { createUser } from '../api/userService.js'
-
-// Rollen uit het analysedossier (van laag naar hoog); value = rolnaam in de backend (AppRoles).
-const ROLES = [
-  { value: 'Child', label: 'Kind' },
-  { value: 'Parent', label: 'Ouder' },
-  { value: 'Admin', label: 'Administrator' },
-]
+import { ROLES } from '../utils/formatters.js'
 
 const EMPTY = { username: '', email: '', password: '', birthDate: '', phoneNumber: '', address: '', role: 'Parent' }
 

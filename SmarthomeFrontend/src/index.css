@@ -158,3 +158,9 @@ select { height: 52px; border-radius: 14px; border: 1.5px solid #aaa; background
 .dot.buiten { background: #3E7C99; }
 /* Op een telefoon is de grafiek hoger, anders past hij niet onder de knoppen */
 @media (max-width: 700px) { .chart-box { height: 420px; } }
+
+/* gebruikers en rollen (admin, US-17) */
+.user-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.user-table th { text-align: left; font-size: 13px; color: #5a5650; padding: 0 8px 8px; }
+.user-table td { padding: 8px; border-top: 1px solid #dddad1; }
+.user-table select { height: 40px; }
