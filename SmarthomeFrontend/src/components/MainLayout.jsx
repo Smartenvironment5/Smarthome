@@ -5,7 +5,7 @@ import SensorDashboard from './SensorDashboard.jsx'
 import DashboardPage from '../pages/DashboardPage.jsx'
 import { timeOf } from '../utils/formatters.js'
 
-export default function MainLayout({ devices, error, isAdmin, onLogout }) {
+export default function MainLayout({ devices, loading, error, onRetry, isAdmin, onLogout }) {
   const [view, setView] = useState('overview') // 'overview', 'account' of een deviceId
   const [menu, setMenu] = useState(false)
   const room = devices.find((d) => d.deviceId === view)
@@ -42,12 +42,47 @@ export default function MainLayout({ devices, error, isAdmin, onLogout }) {
 
         {isAccount ? (
           <CreateAccount />
+        ) : error ? (
+          <div className="card placeholder-card error-state" role="alert">
+            <div className="icon-box error-box">
+              <span className="ms" aria-hidden="true">cloud_off</span>
+            </div>
+            <div className="placeholder-title">Sensordata niet beschikbaar</div>
+            <p className="placeholder-text">{error}</p>
+            <p className="muted small">Om foute beslissingen te voorkomen worden er geen verouderde of ongeldige metingen getoond.</p>
+            {onRetry && (
+              <button type="button" className="btn-retry" onClick={onRetry}>
+                <span className="ms" aria-hidden="true">refresh</span>
+                Opnieuw proberen
+              </button>
+            )}
+          </div>
+        ) : loading && devices.length === 0 ? (
+          <div className="card placeholder-card">
+            <div className="icon-box">
+              <span className="ms" aria-hidden="true">sensors</span>
+            </div>
+            <div className="placeholder-title">Sensordata ophalen…</div>
+            <p className="muted small">Even geduld, de actuele metingen worden geladen.</p>
+          </div>
+        ) : devices.length === 0 ? (
+          <div className="card placeholder-card">
+            <div className="icon-box">
+              <span className="ms" aria-hidden="true">sensors_off</span>
+            </div>
+            <div className="placeholder-title">Geen sensordata beschikbaar</div>
+            <p className="muted small">De API heeft op dit moment nog geen geldige metingen aangeleverd.</p>
+            {onRetry && (
+              <button type="button" className="btn-retry" onClick={onRetry}>
+                <span className="ms" aria-hidden="true">refresh</span>
+                Opnieuw proberen
+              </button>
+            )}
+          </div>
+        ) : room ? (
+          <DashboardPage key={room.deviceId} latest={room} />
         ) : (
-          <>
-            {error && <div className="card error-card" role="alert">{error}</div>}
-            {!error && devices.length === 0 && <div className="card muted">Nog geen sensordata ontvangen van de backend.</div>}
-            {room ? <DashboardPage key={room.deviceId} latest={room} /> : <SensorDashboard devices={devices} open={setView} />}
-          </>
+          <SensorDashboard devices={devices} open={setView} />
         )}
       </main>
     </div>
