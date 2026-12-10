@@ -59,6 +59,7 @@ builder.Services.AddCors(options =>
 });
 
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -116,6 +117,7 @@ if (app.Environment.IsDevelopment())
 
 app.MapGet("/", () => "Hello World!");
 app.MapAuthEndpoints();
+app.MapUserEndpoints(); // admin: gebruikers en rollen (US-17)
 app.MapWeatherEndpoints(); // buitenweer (Open-Meteo): /weather en /weather/history
 
 app.MapGet("/devices/latest", (UrbanApiPoller poller) => poller.Latest.Values)

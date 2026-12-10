@@ -12,7 +12,7 @@ export default function Navbar({ nav, activeId, onSelect }) {
   )
 }
 
-export function AccountTopbar({ crumb, title, menuOpen, onToggleMenu, isAdmin, onSelectAccount, onLogout }) {
+export function AccountTopbar({ crumb, title, menuOpen, onToggleMenu, isAdmin, onSelectAccount, onSelectUsers, onLogout }) {
   return (
     <header className="topbar">
       <div>
@@ -26,7 +26,10 @@ export function AccountTopbar({ crumb, title, menuOpen, onToggleMenu, isAdmin, o
         {menuOpen && (
           <div className="menu">
             {isAdmin && (
-              <button onClick={onSelectAccount}><span className="ms" aria-hidden="true">person_add</span>Account aanmaken</button>
+              <>
+                <button onClick={onSelectAccount}><span className="ms" aria-hidden="true">person_add</span>Account aanmaken</button>
+                <button onClick={onSelectUsers}><span className="ms" aria-hidden="true">manage_accounts</span>Gebruikers en rollen</button>
+              </>
             )}
             {/* Uitloggen staat altijd onderaan */}
             <button onClick={onLogout}><span className="ms" aria-hidden="true">logout</span>Uitloggen</button>
