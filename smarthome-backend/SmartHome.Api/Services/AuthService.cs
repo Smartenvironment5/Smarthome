@@ -87,6 +87,6 @@ public class AuthService(
 
     public UserInfoDto GetUserInfo(ClaimsPrincipal principal) =>
         new(
-            principal.Identity?.Name ?? string.Empty,
+            principal.FindFirstValue(ClaimTypes.Email) ?? principal.Identity?.Name ?? string.Empty,
             principal.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList());
 }

@@ -4,6 +4,7 @@ export async function login(email, password) {
   const res = await fetch('/api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
     body: JSON.stringify({ email, password }),
   })
   if (res.status === 401) throw new Error('E-mail of wachtwoord klopt niet.')
@@ -12,5 +13,20 @@ export async function login(email, password) {
 }
 
 export async function logout() {
-  await fetch('/api/auth/logout', { method: 'POST' })
+  await fetch('/api/auth/logout', {
+    method: 'POST',
+    credentials: 'include',
+  })
+}
+
+export async function fetchCurrentUser() {
+  try {
+    const res = await fetch('/api/auth/me', {
+      credentials: 'include',
+    })
+    if (!res.ok) return null
+    return res.json()
+  } catch {
+    return null
+  }
 }

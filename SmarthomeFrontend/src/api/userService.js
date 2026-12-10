@@ -4,6 +4,7 @@ export async function createUser(user) {
   const res = await fetch('/api/auth/register', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
     body: JSON.stringify(user),
   })
   if (res.status === 401) throw new Error('Je bent niet ingelogd.')
