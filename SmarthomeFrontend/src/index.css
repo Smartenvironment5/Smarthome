@@ -148,7 +148,6 @@ select { height: 52px; border-radius: 14px; border: 1.5px solid #aaa; background
 .chart-wrap .tabs { align-self: flex-start; }
 .chart-canvas { position: relative; flex: 1; min-height: 0; }
 
-
 /* Knoppen boven de grafiek: periode links, vergelijken met buiten rechts */
 .chart-tools { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 /* Regel met binnen, buiten en het verschil */
@@ -172,3 +171,9 @@ select { height: 52px; border-radius: 14px; border: 1.5px solid #aaa; background
 .btn-retry { border: none; background: var(--ink); color: #fff; font-weight: 600; font-size: 13px; padding: 10px 16px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; }
 .btn-retry:hover { background: var(--brand-dark); }
 .btn-retry .ms { font-size: 17px; }
+
+/* gebruikers en rollen (admin, US-17) */
+.user-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.user-table th { text-align: left; font-size: 13px; color: #5a5650; padding: 0 8px 8px; }
+.user-table td { padding: 8px; border-top: 1px solid #dddad1; }
+.user-table select { height: 40px; }

@@ -1,15 +1,17 @@
 import { useState } from 'react'
 import Navbar, { AccountTopbar } from './Navbar.jsx'
 import CreateAccount from './CreateAccount.jsx'
+import UserRoles from './UserRoles.jsx'
 import SensorDashboard from './SensorDashboard.jsx'
 import DashboardPage from '../pages/DashboardPage.jsx'
 import { timeOf } from '../utils/formatters.js'
 
 export default function MainLayout({ devices, loading, error, onRetry, isAdmin, onLogout }) {
-  const [view, setView] = useState('overview') // 'overview', 'account' of een deviceId
+  const [view, setView] = useState('overview') // 'overview', 'account', 'users' of een deviceId
   const [menu, setMenu] = useState(false)
   const room = devices.find((d) => d.deviceId === view)
   const isAccount = isAdmin && view === 'account'
+  const isUsers = isAdmin && view === 'users'
   const lastTs = devices.map((d) => d.timestamp).sort().at(-1)
 
   const nav = [{ id: 'overview', icon: 'dashboard', label: 'Overzicht' }].concat(
@@ -24,6 +26,7 @@ export default function MainLayout({ devices, loading, error, onRetry, isAdmin, 
   let title = 'Overzicht'
   if (room) [crumb, title] = [`Overzicht / ${room.deviceName}`, room.deviceName]
   if (isAccount) [crumb, title] = ['Beheer', 'Account aanmaken']
+  if (isUsers) [crumb, title] = ['Beheer', 'Gebruikers en rollen']
 
   return (
     <div className="app">
@@ -37,11 +40,14 @@ export default function MainLayout({ devices, loading, error, onRetry, isAdmin, 
           onToggleMenu={() => setMenu(!menu)}
           isAdmin={isAdmin}
           onSelectAccount={() => go('account')}
+          onSelectUsers={() => go('users')}
           onLogout={onLogout}
         />
 
         {isAccount ? (
           <CreateAccount />
+        ) : isUsers ? (
+          <UserRoles />
         ) : error ? (
           <div className="card placeholder-card error-state" role="alert">
             <div className="icon-box error-box">
