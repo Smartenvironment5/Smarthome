@@ -5,11 +5,12 @@ INSERT INTO "AspNetRoles" ("Id", "Name", "NormalizedName", "ConcurrencyStamp")
 SELECT gen_random_uuid()::text, 'Admin', 'ADMIN', gen_random_uuid()::text
 	WHERE NOT EXISTS (SELECT 1 FROM "AspNetRoles" WHERE "NormalizedName" = 'ADMIN');
 
+-- dit is sky zijn input, email: admin@smarthome.nl, pass: Admin@1
 WITH input AS (
 	SELECT
-		'admin'               AS username,
-		'admin@example.com'   AS email,
-		'PASTE_HASH_HERE'     AS password_hash,
+		'admin@smarthome.nl'  AS username,
+		'admin@smarthome.nl'  AS email,
+		'AQAAAAIAAYagAAAAEOQvqcvBvHrHeTYNFuzlUfcTUFH5fNBmAGjYX7nILVFITxDCWVdI16NsIS7gPhjonA==' AS password_hash,
 		DATE '1990-01-01'     AS birth_date,
 		'0600000000'          AS phone,
 		'Voorbeeldstraat 1'   AS address

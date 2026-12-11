@@ -55,6 +55,7 @@ builder.Services.AddCors(options =>
 });
 
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IRoomService, RoomService>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -101,6 +102,7 @@ if (app.Environment.IsDevelopment())
 
 app.MapGet("/", () => "Hello World!");
 app.MapAuthEndpoints();
+app.MapRoomEndpoints();
 
 app.MapGet("/devices/latest", (UrbanApiPoller poller) => poller.Latest.Values);
 
