@@ -147,3 +147,33 @@ select { height: 52px; border-radius: 14px; border: 1.5px solid #aaa; background
 .chart-wrap { display: flex; flex-direction: column; gap: 8px; height: 100%; }
 .chart-wrap .tabs { align-self: flex-start; }
 .chart-canvas { position: relative; flex: 1; min-height: 0; }
+
+/* Knoppen boven de grafiek: periode links, vergelijken met buiten rechts */
+.chart-tools { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+/* Regel met binnen, buiten en het verschil */
+.vergelijk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; font-size: 14px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+.dot.binnen { background: #695C49; }
+.dot.buiten { background: #3E7C99; }
+/* Op een telefoon is de grafiek hoger, anders past hij niet onder de knoppen */
+@media (max-width: 700px) { .chart-box { height: 420px; } }
+
+/* fout- en lege placeholders */
+.icon-box.error-box { background: #fbe3e5; color: #c62f3a; }
+.placeholder-card { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; min-height: 260px; padding: 36px 24px; }
+.placeholder-card.error-state { box-shadow: inset 0 0 0 2px #fbe3e5; }
+.placeholder-title { font-size: 18px; font-weight: 700; color: var(--ink); }
+.placeholder-text { margin: 0; font-size: 14px; font-weight: 600; color: #c62f3a; max-width: 440px; }
+.placeholder-card p.muted { margin: 0; max-width: 440px; }
+.chart-placeholder { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; border: 1.5px dashed #d0ccc3; border-radius: 18px; padding: 24px; }
+.card-placeholder { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding-top: 4px; }
+.card-placeholder .error { margin: 0; }
+.btn-retry { border: none; background: var(--ink); color: #fff; font-weight: 600; font-size: 13px; padding: 10px 16px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; }
+.btn-retry:hover { background: var(--brand-dark); }
+.btn-retry .ms { font-size: 17px; }
+
+/* gebruikers en rollen (admin, US-17) */
+.user-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.user-table th { text-align: left; font-size: 13px; color: #5a5650; padding: 0 8px 8px; }
+.user-table td { padding: 8px; border-top: 1px solid #dddad1; }
+.user-table select { height: 40px; }
