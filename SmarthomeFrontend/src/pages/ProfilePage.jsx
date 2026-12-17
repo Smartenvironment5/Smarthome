@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { fetchProfile } from '../api/profileService.js'
 
+import ProfileDetails from '../components/ProfileDetails.jsx'
+
 // Rollen zoals de gebruiker ze kent
 const ROLNAMEN = { Admin: 'Administrator', Parent: 'Ouder', Child: 'Kind' }
 
@@ -29,20 +31,7 @@ export default function ProfilePage() {
 
   return (
     <div className="room-grid">
-      <div className="card room-card">
-        <div className="room-head">
-          <div className="room-name">
-            <div className="icon-box"><span className="ms" aria-hidden="true">person</span></div>
-            Mijn gegevens
-          </div>
-        </div>
-        {gegevens.map(([label, waarde]) => (
-          <div key={label} className="metric-row">
-            <span className="muted">{label}</span>
-            <b>{waarde}</b>
-          </div>
-        ))}
-      </div>
+      <ProfileDetails profiel={profiel} gegevens={gegevens} onSaved={setProfiel} />
 
       <div className="card room-card">
         <div className="room-head">
