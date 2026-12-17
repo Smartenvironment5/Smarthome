@@ -101,7 +101,7 @@ public class ApiFactory : WebApplicationFactory<Program>
 
 
 
-        await client.PostAsJsonAsync("/UserManager/Login", loginUser);
+        await client.PostAsJsonAsync("api/auth/Login", loginUser);
         
         return client;
     }
