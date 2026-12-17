@@ -154,7 +154,7 @@ namespace SmartHome.Api.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
-            modelBuilder.Entity("Room", b =>
+            modelBuilder.Entity("SmartHome.Api.Models.Room", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -163,6 +163,10 @@ namespace SmartHome.Api.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<string>("ApiLink")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<string>("UserId")
@@ -298,7 +302,7 @@ namespace SmartHome.Api.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Room", b =>
+            modelBuilder.Entity("SmartHome.Api.Models.Room", b =>
                 {
                     b.HasOne("SmartHome.Api.Models.User", "User")
                         .WithMany("Rooms")

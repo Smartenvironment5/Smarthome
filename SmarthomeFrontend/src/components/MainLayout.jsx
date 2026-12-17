@@ -1,20 +1,25 @@
 import { useState } from 'react'
 import Navbar, { AccountTopbar } from './Navbar.jsx'
 import CreateAccount from './CreateAccount.jsx'
+import UserRoles from './UserRoles.jsx'
 import SensorDashboard from './SensorDashboard.jsx'
 import DashboardPage from '../pages/DashboardPage.jsx'
+import ProfilePage from '../pages/ProfilePage.jsx'
 import { timeOf } from '../utils/formatters.js'
 
-export default function MainLayout({ devices, error, isAdmin, onLogout }) {
-  const [view, setView] = useState('overview') // 'overview', 'account' of een deviceId
+export default function MainLayout({ devices, loading, error, onRetry, isAdmin, onLogout }) {
+  const [view, setView] = useState('overview') // 'overview', 'account', 'users' of een deviceId
   const [menu, setMenu] = useState(false)
   const room = devices.find((d) => d.deviceId === view)
   const isAccount = isAdmin && view === 'account'
+  const isUsers = isAdmin && view === 'users'
   const lastTs = devices.map((d) => d.timestamp).sort().at(-1)
+  const isProfile = view === 'profile'
 
   const nav = [{ id: 'overview', icon: 'dashboard', label: 'Overzicht' }].concat(
     devices.map((d) => ({ id: d.deviceId, icon: 'sensors', label: d.deviceName })),
   )
+  nav.push({ id: 'profile', icon: 'account_circle', label: 'Mijn profiel' }) // onderaan in de zijbalk
   const go = (id) => {
     setView(id)
     setMenu(false)
@@ -23,7 +28,9 @@ export default function MainLayout({ devices, error, isAdmin, onLogout }) {
   let crumb = `Alle kamers${lastTs ? ` · laatst bijgewerkt ${timeOf(lastTs)}` : ''}`
   let title = 'Overzicht'
   if (room) [crumb, title] = [`Overzicht / ${room.deviceName}`, room.deviceName]
+  if (isProfile) [crumb, title] = ['Account', 'Mijn profiel']
   if (isAccount) [crumb, title] = ['Beheer', 'Account aanmaken']
+  if (isUsers) [crumb, title] = ['Beheer', 'Gebruikers en rollen']
 
   return (
     <div className="app">
@@ -37,17 +44,57 @@ export default function MainLayout({ devices, error, isAdmin, onLogout }) {
           onToggleMenu={() => setMenu(!menu)}
           isAdmin={isAdmin}
           onSelectAccount={() => go('account')}
+          onSelectUsers={() => go('users')}
           onLogout={onLogout}
         />
 
-        {isAccount ? (
+        {isProfile ? (
+          <ProfilePage />
+        ) : isAccount ? (
           <CreateAccount />
+        ) : isUsers ? (
+          <UserRoles />
+        ) : error ? (
+          <div className="card placeholder-card error-state" role="alert">
+            <div className="icon-box error-box">
+              <span className="ms" aria-hidden="true">cloud_off</span>
+            </div>
+            <div className="placeholder-title">Sensordata niet beschikbaar</div>
+            <p className="placeholder-text">{error}</p>
+            <p className="muted small">Om foute beslissingen te voorkomen worden er geen verouderde of ongeldige metingen getoond.</p>
+            {onRetry && (
+              <button type="button" className="btn-retry" onClick={onRetry}>
+                <span className="ms" aria-hidden="true">refresh</span>
+                Opnieuw proberen
+              </button>
+            )}
+          </div>
+        ) : loading && devices.length === 0 ? (
+          <div className="card placeholder-card">
+            <div className="icon-box">
+              <span className="ms" aria-hidden="true">sensors</span>
+            </div>
+            <div className="placeholder-title">Sensordata ophalen…</div>
+            <p className="muted small">Even geduld, de actuele metingen worden geladen.</p>
+          </div>
+        ) : devices.length === 0 ? (
+          <div className="card placeholder-card">
+            <div className="icon-box">
+              <span className="ms" aria-hidden="true">sensors_off</span>
+            </div>
+            <div className="placeholder-title">Geen sensordata beschikbaar</div>
+            <p className="muted small">De API heeft op dit moment nog geen geldige metingen aangeleverd.</p>
+            {onRetry && (
+              <button type="button" className="btn-retry" onClick={onRetry}>
+                <span className="ms" aria-hidden="true">refresh</span>
+                Opnieuw proberen
+              </button>
+            )}
+          </div>
+        ) : room ? (
+          <DashboardPage key={room.deviceId} latest={room} />
         ) : (
-          <>
-            {error && <div className="card error-card" role="alert">{error}</div>}
-            {!error && devices.length === 0 && <div className="card muted">Nog geen sensordata ontvangen van de backend.</div>}
-            {room ? <DashboardPage key={room.deviceId} latest={room} /> : <SensorDashboard devices={devices} open={setView} />}
-          </>
+          <SensorDashboard devices={devices} open={setView} />
         )}
       </main>
     </div>

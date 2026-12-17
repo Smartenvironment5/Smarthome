@@ -19,3 +19,10 @@ export const statusOf = (key, v) =>
 
 export const timeOf = (ts) =>
   new Date(ts).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' })
+
+// Rollen uit het analysedossier (van laag naar hoog); value = rolnaam in de backend (AppRoles).
+export const ROLES = [
+  { value: 'Child', label: 'Kind' },
+  { value: 'Parent', label: 'Ouder' },
+  { value: 'Admin', label: 'Administrator' },
+]

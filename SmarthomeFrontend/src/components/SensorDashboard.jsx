@@ -1,5 +1,6 @@
 import { METRICS, fmt, statusOf } from '../utils/formatters.js'
 import SensorCard, { Badge } from './SensorCard.jsx'
+import WeatherCard from './WeatherCard.jsx'
 
 const KEYS = Object.keys(METRICS)
 
@@ -36,6 +37,7 @@ export default function SensorDashboard({ devices, open }) {
         </div>
       )}
       <div className="room-grid">
+        <WeatherCard />
         {devices.map((d) => (
           <SensorCard key={d.deviceId} device={d} onOpen={open} />
         ))}
