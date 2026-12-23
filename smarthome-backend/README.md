@@ -91,3 +91,10 @@ app.UseCors("Frontend");
 - **`smarthome-db` keeps restarting (`Restarting (1)`):** Make sure `docker-compose.yml` uses `image: postgres:18` and that any old SQL Server volume has been cleared with `just db-reset`.
 - **`yaml: found a tab character where an indentation space is expected`:** YAML files do not allow tab characters for indentation. Replace any tabs in `docker-compose.yml` with spaces.
 - **`GET /health/db` returns status `500` (`Database not reachable`):** Verify that `ConnectionStrings:smarthome` is set in `dotnet user-secrets` and run `just db-update`.
+
+## Tests
+- to set up a local test database, make a database called "smarthome_test" in your postgresql/pgadmin
+- Store your PostgreSQL connection string via .NET User Secrets:
+- run: "dotnet user-secrets set "ConnectionStrings:smarthome_test" "Host=localhost;Port=5432;Database=smarthome_test;Username=postgres;Password=YOUR_PASSWORD" --project src/SmartHome.Api
+
+run dotnet test
