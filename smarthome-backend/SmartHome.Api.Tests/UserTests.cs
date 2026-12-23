@@ -99,7 +99,8 @@ public class UserTests(ApiFactory factory)
         var email = $"{Guid.NewGuid()}@test.nl";
         var password = "Test123!";
         var wrongPassword = "FoutWachtwoord1!";
-        await client.PostAsJsonAsync("/api/auth/register", new { email, password });
+        await client.PostAsJsonAsync("/api/auth/Login", new LoginDto("admin@example.com", "Admin123!"));
+        await client.PostAsJsonAsync("/api/auth/register", new RegisterDto($"testuser{Guid.NewGuid():N}", email, password, new DateOnly(2000, 2, 1), "0612345678", "Teststraat 1"));
 
         // Act
         var response = await client.PostAsJsonAsync("/api/auth/login", new { email, password = wrongPassword });
@@ -126,7 +127,7 @@ public class UserTests(ApiFactory factory)
     public async Task Me_met_login_geeft_200()
     {
         //arrange
-        var client = await factory.MaakClientAsync("parent");
+        var client = await factory.MaakClientAsync("Parent");
 
         // Act
         var response = await client.GetAsync("/api/auth/me");

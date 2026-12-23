@@ -30,7 +30,7 @@ public static class RoomEndpoints
 		group.MapPut("/{id:int}", async (int id, RoomUpdateDto dto, ClaimsPrincipal principal, IRoomService roomService, CancellationToken ct) =>
 			await roomService.UpdateAsync(id, dto, principal.GetUserId(), ct) is { } room
 				? Results.Ok(room)
-				: Results.NotFound());
+				: Results.NotFound()).RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.Parent });
 		
 		group.MapDelete("/{id:int}", async (int id, ClaimsPrincipal principal, IRoomService roomService, CancellationToken ct) =>
 			await roomService.DeleteAsync(id, principal.GetUserId(), ct) ? Results.Ok() : Results.NotFound()).RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.Parent });

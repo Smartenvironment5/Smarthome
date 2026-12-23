@@ -25,6 +25,9 @@ namespace TestAPI.Tests;
 
 public class ApiFactory : WebApplicationFactory<Program>
 {
+    // Het inlogcookie is "Secure" en wordt daarom alleen via https meegestuurd.
+    public ApiFactory() => ClientOptions.BaseAddress = new Uri("https://localhost");
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -79,23 +82,17 @@ public class ApiFactory : WebApplicationFactory<Program>
 
         await client.PostAsJsonAsync("/api/auth/Login", new LoginDto("admin@example.com", "Admin123!"));
 
-        var username = "testUser";
-        var email = "testuser@gmail.com";
+        var username = $"testuser{Guid.NewGuid():N}";
+        var email = $"{Guid.NewGuid():N}@test.nl";
         var date = new DateOnly(2000, 2, 1);
         var phonenumber = "123123123";
         var adress = "testadres";
         var password = "Test123!";
-        var registerUser = new RegisterDto(username, email, password, date, phonenumber, adress);
+        var registerUser = new RegisterDto(username, email, password, date, phonenumber, adress, rol);
 
 
 
         await client.PostAsJsonAsync("/api/auth/register", registerUser);
-
-        using var scope = Services.CreateScope();
-        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
-        var user = await userManager.FindByEmailAsync(email);
-
-        await userManager.AddToRoleAsync(user!, rol);
 
         var loginUser = new LoginDto(email, password);
 
