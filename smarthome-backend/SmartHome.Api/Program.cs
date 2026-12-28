@@ -27,7 +27,8 @@ builder.Services.ConfigureApplicationCookie(options =>
 	options.Cookie.Name = "Smarthome";
 	options.Cookie.HttpOnly = true;
 	options.Cookie.SameSite = SameSiteMode.Lax;
-	options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+	options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() 
+		? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
 
 	options.Events.OnRedirectToLogin = context =>
 	{
