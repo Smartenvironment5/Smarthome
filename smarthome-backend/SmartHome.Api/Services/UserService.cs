@@ -13,17 +13,27 @@ public class UserService(UserManager<User> userManager) : IUserService
 {
 	public async Task<List<UserListDto>> GetAllAsync()
 	{
-		var users = await userManager.Users.OrderBy(u => u.UserName).ToListAsync();
+		var users = await userManager.Users
+			.Include(u => u.Parent)
+			.OrderBy(u => u.UserName)
+			.ToListAsync();
+
 		var list = new List<UserListDto>();
 		foreach (var user in users)
 		{
 			var roles = await userManager.GetRolesAsync(user);
-			list.Add(new UserListDto(user.Id, user.UserName!, user.Email!, roles.FirstOrDefault() ?? ""));
+			list.Add(new UserListDto(
+				user.Id,
+				user.UserName!,
+				user.Email!,
+				roles.FirstOrDefault() ?? "",
+				user.ParentId,
+				user.Parent?.UserName));
 		}
 		return list;
 	}
 
-	public async Task<ChangeRoleResult> ChangeRoleAsync(string userId, string role)
+	public async Task<ChangeRoleResult> ChangeRoleAsync(string userId, string role, string? parentId = null)
 	{
 		if (!AppRoles.All.Contains(role))
 		{
@@ -48,8 +58,50 @@ public class UserService(UserManager<User> userManager) : IUserService
 			}
 		}
 
-		await userManager.RemoveFromRolesAsync(user, currentRoles);
-		await userManager.AddToRoleAsync(user, role);
+		// Een ouder met gekoppelde kinderen mag pas van rol wisselen als die kinderen opnieuw gekoppeld zijn.
+		if (currentRoles.Contains(AppRoles.Parent) && role != AppRoles.Parent)
+		{
+			var hasChildren = await userManager.Users.AnyAsync(u => u.ParentId == userId);
+			if (hasChildren)
+			{
+				return ChangeRoleResult.HasLinkedChildren;
+			}
+		}
+
+		// Een kind moet gekoppeld zijn aan een gebruiker met rol Parent; andere rollen hebben geen ouder.
+		if (role == AppRoles.Child)
+		{
+			var targetParentId = string.IsNullOrWhiteSpace(parentId) ? user.ParentId : parentId.Trim();
+			if (string.IsNullOrWhiteSpace(targetParentId))
+			{
+				return ChangeRoleResult.ParentRequired;
+			}
+
+			if (targetParentId == userId)
+			{
+				return ChangeRoleResult.InvalidParent;
+			}
+
+			var parent = await userManager.FindByIdAsync(targetParentId);
+			if (parent is null || !await userManager.IsInRoleAsync(parent, AppRoles.Parent))
+			{
+				return ChangeRoleResult.InvalidParent;
+			}
+
+			user.ParentId = parent.Id;
+		}
+		else
+		{
+			user.ParentId = null;
+		}
+
+		if (currentRoles.Count != 1 || currentRoles[0] != role)
+		{
+			await userManager.RemoveFromRolesAsync(user, currentRoles);
+			await userManager.AddToRoleAsync(user, role);
+		}
+
+		await userManager.UpdateAsync(user);
 
 		// Oude cookie van deze gebruiker ongeldig maken, zodat de nieuwe rol bij de volgende check geldt.
 		await userManager.UpdateSecurityStampAsync(user);
@@ -111,6 +163,13 @@ public class UserService(UserManager<User> userManager) : IUserService
 		if (user is null)
 		{
 			return DeleteUserResult.NotFound;
+		}
+
+		// Een ouder met gekoppelde kinderen kan pas verwijderd worden als die kinderen ontkoppeld of verwijderd zijn.
+		var hasChildren = await userManager.Users.AnyAsync(u => u.ParentId == userId);
+		if (hasChildren)
+		{
+			return DeleteUserResult.HasLinkedChildren;
 		}
 
 		// De kamers (API-koppelingen) van deze gebruiker verwijdert de database zelf mee (cascade delete).

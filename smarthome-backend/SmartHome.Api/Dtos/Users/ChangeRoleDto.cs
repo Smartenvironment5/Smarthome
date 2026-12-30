@@ -1,3 +1,3 @@
 namespace SmartHome.Api.Dtos.Users;
 
-public record ChangeRoleDto(string Role);
+public record ChangeRoleDto(string Role, string? ParentId = null);
