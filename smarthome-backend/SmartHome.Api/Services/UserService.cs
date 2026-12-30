@@ -9,14 +9,14 @@ namespace SmartHome.Api.Services;
 
 public class UserService(UserManager<User> userManager) : IUserService
 {
-	public async Task<List<UserListDto>> GetAllAsync()
+	public async Task<List<UserDto>> GetAllAsync()
 	{
 		var users = await userManager.Users.OrderBy(u => u.UserName).ToListAsync();
-		var list = new List<UserListDto>();
+		var list = new List<UserDto>();
 		foreach (var user in users)
 		{
 			var roles = await userManager.GetRolesAsync(user);
-			list.Add(new UserListDto(user.Id, user.UserName!, user.Email!, roles.FirstOrDefault() ?? ""));
+			list.Add(new UserDto(user.Id, user.UserName!, user.Email!, roles.FirstOrDefault() ?? ""));
 		}
 		return list;
 	}

@@ -22,7 +22,6 @@ public record UrbanTelemetry(string deviceId, string deviceName, List<UrbanMeasu
 
 public record UrbanMeasurement(DateTime timestamp, int msgCount, double temperature, double pressure, double humidity);
 
-
 // {
 // "deviceId": "urban-sense-rijswijk-01",
 // "deviceName": "Meetpunt 01",

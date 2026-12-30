@@ -180,6 +180,30 @@ namespace SmartHome.Api.Migrations
                     b.ToTable("Rooms");
                 });
 
+            modelBuilder.Entity("SmartHome.Api.Models.UrbanDevice", b =>
+                {
+                    b.Property<int>("id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("id"));
+
+                    b.Property<string>("deviceId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("deviceName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("id");
+
+                    b.HasIndex("deviceId")
+                        .IsUnique();
+
+                    b.ToTable("UrbanDevices");
+                });
+
             modelBuilder.Entity("SmartHome.Api.Models.User", b =>
                 {
                     b.Property<string>("Id")
@@ -311,6 +335,38 @@ namespace SmartHome.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("SmartHome.Api.Models.UrbanDevice", b =>
+                {
+                    b.OwnsMany("SmartHome.Api.Clients.UrbanMeasurement", "measurements", b1 =>
+                        {
+                            b1.Property<int>("UrbanDeviceid");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<double>("humidity");
+
+                            b1.Property<int>("msgCount");
+
+                            b1.Property<double>("pressure");
+
+                            b1.Property<double>("temperature");
+
+                            b1.Property<DateTime>("timestamp");
+
+                            b1.HasKey("UrbanDeviceid", "__synthesizedOrdinal");
+
+                            b1.ToTable("UrbanDevices");
+
+                            b1.ToJson("measurements");
+
+                            b1.WithOwner()
+                                .HasForeignKey("UrbanDeviceid");
+                        });
+
+                    b.Navigation("measurements");
                 });
 
             modelBuilder.Entity("SmartHome.Api.Models.User", b =>

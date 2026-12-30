@@ -12,6 +12,6 @@ public enum ChangeRoleResult
 
 public interface IUserService
 {
-	Task<List<UserListDto>> GetAllAsync();
+	Task<List<UserDto>> GetAllAsync();
 	Task<ChangeRoleResult> ChangeRoleAsync(string userId, string role);
 }

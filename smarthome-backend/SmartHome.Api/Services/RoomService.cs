@@ -37,8 +37,8 @@ public class RoomService(AppDbContext db) : IRoomService
 			.FirstOrDefaultAsync(r => r.Id == id && r.UserId == userId, ct);
 		if (room == null) return null;
 		
-		room.Name = updateDto.Name;
-		room.ApiLink = updateDto.ApiLink;
+		room.Name = updateDto.Name ?? room.Name;
+		room.ApiLink = updateDto.ApiLink ??  room.ApiLink;
 		
 		await db.SaveChangesAsync(ct);
 		return new RoomResponse(room.Id, room.Name, room.ApiLink);
