@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Line } from 'react-chartjs-2'
 import { CategoryScale, Chart as ChartJS, Filler, Legend, LinearScale, LineElement, PointElement, Tooltip } from 'chart.js'
-import { METRICS, fmt, isValid, timeOf } from '../utils/formatters.js'
+import { METRICS, fmt, isMetricValid, timeOf } from '../utils/formatters.js'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, Tooltip, Legend)
 ChartJS.defaults.font.family = "'Plus Jakarta Sans', system-ui, sans-serif"
@@ -99,8 +99,8 @@ export default function SensorChart({ readings: all, metric, buiten = [], metBui
     </div>
   )
 
-  // Alleen geldige metingen (bijv. geen 183 °C van een kapotte sensor)
-  const readings = inPeriode.filter((r) => isValid(metric, r[metric]))
+  // Alleen geldige metingen (bijv. geen 183 °C of 100% van een kapotte sensor)
+  const readings = inPeriode.filter((r) => isMetricValid(metric, r))
   if (readings.length === 0) return <div className="chart-wrap">{knoppen}<p className="muted">Geen geldige metingen in deze periode.</p></div>
   if (metBuiten && buiten.length > 0) return <div className="chart-wrap">{knoppen}{binnenBuitenChart(readings, metric, buiten, meetpunt)}</div>
   const m = METRICS[metric]

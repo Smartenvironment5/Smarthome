@@ -1,4 +1,4 @@
-import { METRICS, fmt, statusOf } from '../utils/formatters.js'
+import { METRICS, fmt, isValid, statusOfReading } from '../utils/formatters.js'
 import SensorCard, { Badge } from './SensorCard.jsx'
 import WeatherCard from './WeatherCard.jsx'
 
@@ -8,11 +8,15 @@ function alertsFor(devices) {
   const alerts = []
   devices.forEach((d) => {
     KEYS.forEach((k) => {
-      const s = statusOf(k, d[k])
+      const s = statusOfReading(k, d)
       const m = METRICS[k]
       const value = `${m.label.toLowerCase()} ${fmt(d[k], m.dec)} ${m.unit}`
-      if (s === 'invalid') alerts.push({ room: d.deviceName, status: s, text: `${value} kan niet, sensor mogelijk defect` })
-      else if (s !== 'ok') alerts.push({ room: d.deviceName, status: s, text: `${value} (grens ${m.lo}–${m.hi} ${m.unit})` })
+      if (s === 'invalid') {
+        const text = isValid(k, d[k])
+          ? `${m.label.toLowerCase()} ongeldige meting, sensor mogelijk defect`
+          : `${value} kan niet, sensor mogelijk defect`
+        alerts.push({ room: d.deviceName, status: s, text })
+      } else if (s !== 'ok') alerts.push({ room: d.deviceName, status: s, text: `${value} (grens ${m.lo}–${m.hi} ${m.unit})` })
     })
   })
   return alerts

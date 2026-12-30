@@ -17,6 +17,16 @@ export const isValid = (key, v) => v >= METRICS[key].range[0] && v <= METRICS[ke
 export const statusOf = (key, v) =>
   !isValid(key, v) ? 'invalid' : v > METRICS[key].hi ? 'high' : v < METRICS[key].lo ? 'low' : 'ok'
 
+// Als alle andere metingen van dezelfde sensor stuk zijn (bijv. Meetpunt 01), is ook deze waarde ongeldig
+export const isMetricValid = (key, reading) => {
+  if (!isValid(key, reading[key])) return false
+  const others = Object.keys(METRICS).filter((k) => k !== key)
+  return !others.every((k) => !isValid(k, reading[k]))
+}
+
+export const statusOfReading = (key, reading) =>
+  !isMetricValid(key, reading) ? 'invalid' : statusOf(key, reading[key])
+
 export const timeOf = (ts) =>
   new Date(ts).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' })
 

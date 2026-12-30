@@ -17,6 +17,7 @@ export default function ProfilePage() {
   const [formError, setFormError] = useState('')
   const [busy, setBusy] = useState('') // '' | 'testen' | 'opslaan'
   const [toast, setToast] = useState(null) // { type: 'ok' | 'error', text }
+  const [apiStatus, setApiStatus] = useState({}) // { [link]: 'checking' | 'ok' | 'down' }
 
   const laden = useCallback(() => {
     fetchProfile()
@@ -25,6 +26,32 @@ export default function ProfilePage() {
   }, [])
 
   useEffect(laden, [laden])
+
+  // Controleer voor elke gekoppelde API of deze bereikbaar is
+  const checkApi = useCallback(async (link) => {
+    setApiStatus((prev) => ({ ...prev, [link]: 'checking' }))
+    const ok = await testApi(link)
+    setApiStatus((prev) => ({ ...prev, [link]: ok ? 'ok' : 'down' }))
+  }, [])
+
+  useEffect(() => {
+    const links = profiel?.apiLinks ?? []
+    if (links.length === 0) return
+    let cancelled = false
+
+    Promise.all(
+      links.map(async (link) => {
+        const ok = await testApi(link)
+        return [link, ok ? 'ok' : 'down']
+      }),
+    ).then((entries) => {
+      if (!cancelled) setApiStatus(Object.fromEntries(entries))
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [profiel?.apiLinks])
 
   // Toast verdwijnt vanzelf na 5 seconden
   useEffect(() => {
@@ -132,11 +159,28 @@ export default function ProfilePage() {
         {profiel.apiLinks.length === 0 ? (
           <p className="muted">Nog geen API gekoppeld.</p>
         ) : (
-          profiel.apiLinks.map((link) => (
-            <div key={link} className="metric-row">
-              <span className="api-link">{link}</span>
-            </div>
-          ))
+          profiel.apiLinks.map((link) => {
+            const status = apiStatus[link] ?? 'checking'
+            return (
+              <div key={link} className="api-item">
+                <div className="metric-row">
+                  <span className="api-link">{link}</span>
+                  {status === 'checking' && <span className="muted small">Controleren…</span>}
+                  {status === 'ok' && <span className="api-badge ok">Bereikbaar</span>}
+                  {status === 'down' && <span className="api-badge down">Niet bereikbaar</span>}
+                </div>
+                {status === 'down' && (
+                  <div className="api-error-box" role="alert">
+                    <span className="api-error-text">Deze API reageert momenteel niet.</span>
+                    <button type="button" className="btn-retry" onClick={() => checkApi(link)}>
+                      <span className="ms" aria-hidden="true">refresh</span>
+                      Opnieuw proberen
+                    </button>
+                  </div>
+                )}
+              </div>
+            )
+          })
         )}
         {!magKoppelen && <p className="muted small">Alleen een ouder of administrator kan een API koppelen.</p>}
       </div>

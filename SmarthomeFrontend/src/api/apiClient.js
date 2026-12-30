@@ -16,6 +16,7 @@ export async function send(method, path, body) {
   if (res.status === 401) throw new Error('Niet ingelogd (401). Log eerst in.')
   if (res.status === 403) throw new Error('Geen toegang (403) met jouw huidige rol.')
   if (res.status === 404) throw new Error('Gegevens niet gevonden op de server (404).')
+  if (res.status === 503) throw new Error('De gekoppelde API is tijdelijk niet bereikbaar. Probeer het opnieuw.')
   if (res.status >= 500) throw new Error(`Serverfout (${res.status}). Probeer het later opnieuw.`)
   if (!res.ok) throw new Error(`Backend gaf onverwachte status ${res.status}.`)
 
@@ -43,6 +44,7 @@ export async function get(path) {
   if (res.status === 401) throw new Error('Niet ingelogd (401). Log eerst in.')
   if (res.status === 403) throw new Error('Geen toegang (403) met jouw huidige rol.')
   if (res.status === 404) throw new Error('Gegevens niet gevonden op de server (404).')
+  if (res.status === 503) throw new Error('De gekoppelde API is tijdelijk niet bereikbaar. Probeer het opnieuw.')
   if (res.status >= 500) throw new Error(`Serverfout (${res.status}). De gegevens konden niet worden opgehaald.`)
   if (!res.ok) throw new Error(`Backend gaf onverwachte status ${res.status}.`)
 
