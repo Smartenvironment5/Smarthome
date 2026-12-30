@@ -1,0 +1,12 @@
+**/bin
+**/obj
+**/appsettings.Development.json
+**/.env
+**/.env.*
+*.pptx
+*.pdf
+*.zip
+*.html
+*.md
+Dockerfile
+.dockerignore

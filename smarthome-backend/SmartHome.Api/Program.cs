@@ -1,5 +1,6 @@
 using Azure;
 
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -33,7 +34,8 @@ builder.Services.ConfigureApplicationCookie(options =>
 	options.Cookie.Name = "Smarthome";
 	options.Cookie.HttpOnly = true;
 	options.Cookie.SameSite = SameSiteMode.Lax;
-	options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+	options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() 
+		? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
 
 	options.Events.OnRedirectToLogin = context =>
 	{
@@ -86,6 +88,14 @@ builder.Services.AddHttpClient("weer", c =>
 builder.Services.AddSingleton<UrbanApiPoller>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<UrbanApiPoller>());
 
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders =
+        ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 var app = builder.Build();
 
@@ -102,6 +112,7 @@ if (!app.Environment.IsDevelopment())
 	app.UseHsts();
 }
 
+app.UseForwardedHeaders();
 app.UseHttpsRedirection();
 app.UseCors("Frontend");
 app.UseAuthentication();
