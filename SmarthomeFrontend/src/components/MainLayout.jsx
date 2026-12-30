@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import Navbar, { AccountTopbar } from './Navbar.jsx'
 import CreateAccount from './CreateAccount.jsx'
@@ -11,7 +10,9 @@ import { timeOf } from '../utils/formatters.js'
 function deviceIdFromRoom(room) {
   if (!room?.apiLink) return null
   try {
-    return new URL(room.apiLink).pathname.split('/').filter(Boolean).at(-1) ?? null
+    const parts = new URL(room.apiLink).pathname.split('/').filter(Boolean)
+    const idx = parts.indexOf('devices')
+    return idx !== -1 && parts[idx + 1] ? parts[idx + 1] : (parts.at(-1) ?? null)
   } catch {
     return null
   }
@@ -20,11 +21,12 @@ function deviceIdFromRoom(room) {
 export default function MainLayout({
   devices = [],
   rooms = [],
+  onRoomsChanged,
   loading,
   error,
   onRetry,
   isAdmin,
-  onLogout
+  onLogout,
 }) {
   const [view, setView] = useState('overview')
   const [menu, setMenu] = useState(false)
@@ -42,12 +44,9 @@ export default function MainLayout({
     if (match) setView(match.id)
   }
 
-
-
-
   const isAccount = isAdmin && view === 'account'
   const isUsers = isAdmin && view === 'users'
-  const lastTs = devices.map((d) => d.timestamp).sort().at(-1)
+  const lastTs = userDevices.map((d) => d.timestamp).sort().at(-1)
   const isProfile = view === 'profile'
 
   const nav = [{ id: 'overview', icon: 'dashboard', label: 'Overzicht' }].concat(
@@ -86,7 +85,7 @@ export default function MainLayout({
         />
 
         {isProfile ? (
-          <ProfilePage />
+          <ProfilePage onRoomsChanged={onRoomsChanged} />
         ) : isAccount ? (
           <CreateAccount />
         ) : isUsers ? (
