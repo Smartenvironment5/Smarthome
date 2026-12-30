@@ -9,7 +9,7 @@ const ROLNAMEN = { Admin: 'Administrator', Parent: 'Ouder', Child: 'Kind' }
 const EMPTY = { name: '', apiLink: '' }
 
 // Profielpagina: eigen gegevens bekijken/aanpassen en (voor Ouder/Admin) API's koppelen
-export default function ProfilePage() {
+export default function ProfilePage({ onRoomsChanged }) {
   const [profiel, setProfiel] = useState(null) // null = nog niet geladen
   const [error, setError] = useState('')
   const [koppelen, setKoppelen] = useState(false) // formulier voor een nieuwe API open?
@@ -90,6 +90,7 @@ export default function ProfilePage() {
       setToast({ type: 'ok', text: `API voor "${form.name.trim()}" is gekoppeld.` })
       annuleren()
       laden()
+      onRoomsChanged?.()
     } catch (err) {
       setToast({ type: 'error', text: err.message })
     } finally {
