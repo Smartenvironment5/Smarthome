@@ -1,3 +1,5 @@
+using System.Net.Http.Json;
+
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -5,21 +7,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using SmartHome.Api.Data;
-using System.Net.Http.Json;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
-using SmartHome.Api.Data;
+
 using SmartHome.Api.Data;
 using SmartHome.Api.Dtos.Auth;
-using Microsoft.AspNetCore.Builder;
 using SmartHome.Api.Models;
-
-
-
-
-
 
 namespace TestAPI.Tests;
 
@@ -32,9 +23,9 @@ public class ApiFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Testing");
         builder.ConfigureAppConfiguration((context, config) =>
-{
-    config.AddUserSecrets<Program>();
-});
+        {
+            config.AddUserSecrets<Program>();
+        });
     }
 
     protected override IHost CreateHost(IHostBuilder builder)
@@ -68,19 +59,30 @@ public class ApiFactory : WebApplicationFactory<Program>
         return host;
     }
 
-    public async Task<HttpClient> MaakClientAsync(string? rol = null)
+    public async Task<HttpClient> MaakClientAsync(string? rol = null, string? parentId = null)
     {
-
-
-
         var client = CreateClient();
         if (rol is null)
         {
             return client;
         }
-        ;
 
         await client.PostAsJsonAsync("/api/auth/Login", new LoginDto("admin@example.com", "Admin123!"));
+
+        // Een kind moet altijd gekoppeld zijn aan een gebruiker met rol "Parent"
+        if (rol == AppRoles.Child && string.IsNullOrWhiteSpace(parentId))
+        {
+            var parentEmail = $"{Guid.NewGuid():N}@test.nl";
+            var parentDto = new RegisterDto(
+                $"ouder{Guid.NewGuid():N}", parentEmail, "Test123!",
+                new DateOnly(1985, 5, 1), "0612345678", "Testadres 1", AppRoles.Parent);
+            await client.PostAsJsonAsync("/api/auth/register", parentDto);
+
+            using var scope = Services.CreateScope();
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+            var parent = await userManager.FindByEmailAsync(parentEmail);
+            parentId = parent!.Id;
+        }
 
         var username = $"testuser{Guid.NewGuid():N}";
         var email = $"{Guid.NewGuid():N}@test.nl";
@@ -88,19 +90,13 @@ public class ApiFactory : WebApplicationFactory<Program>
         var phonenumber = "123123123";
         var adress = "testadres";
         var password = "Test123!";
-        var registerUser = new RegisterDto(username, email, password, date, phonenumber, adress, rol);
-
-
+        var registerUser = new RegisterDto(username, email, password, date, phonenumber, adress, rol, parentId);
 
         await client.PostAsJsonAsync("/api/auth/register", registerUser);
 
         var loginUser = new LoginDto(email, password);
+        await client.PostAsJsonAsync("/api/auth/Login", loginUser);
 
-
-
-        await client.PostAsJsonAsync("api/auth/Login", loginUser);
-        
         return client;
     }
 }
-

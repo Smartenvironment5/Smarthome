@@ -34,13 +34,31 @@ public class AuthService(
 			return RegisterResult.Failure(["Kies een geldige rol."]);
 		}
 
+		string? parentId = null;
+		if (dto.Role == AppRoles.Child)
+		{
+			if (string.IsNullOrWhiteSpace(dto.ParentId))
+			{
+				return RegisterResult.Failure(["Een kind moet gekoppeld zijn aan een ouder."]);
+			}
+
+			var parent = await userManager.FindByIdAsync(dto.ParentId.Trim());
+			if (parent is null || !await userManager.IsInRoleAsync(parent, AppRoles.Parent))
+			{
+				return RegisterResult.Failure(["De gekozen gebruiker is geen geldige ouder."]);
+			}
+
+			parentId = parent.Id;
+		}
+
 		var user = new User
 		{
 			UserName = dto.Username.Trim(),
 			Email = dto.Email.Trim(),
 			PhoneNumber = dto.PhoneNumber.Trim(),
 			BirthDate = dto.BirthDate,
-			Address = dto.Address.Trim()
+			Address = dto.Address.Trim(),
+			ParentId = parentId
 		};
 
 		var createResult = await userManager.CreateAsync(user, dto.Password);

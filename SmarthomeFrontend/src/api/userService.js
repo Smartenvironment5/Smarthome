@@ -16,15 +16,15 @@ export async function createUser(user) {
   return res.json()
 }
 
-// Backend (UserEndpoints): alleen een Admin. Geeft [{ id, userName, email, role }] terug.
+// Backend (UserEndpoints): alleen een Admin. Geeft [{ id, userName, email, role, parentId, parentUserName }] terug.
 export const fetchUsers = () => get('/users')
 
-export async function changeRole(id, role) {
+export async function changeRole(id, role, parentId = null) {
   const res = await fetch(`/api/users/${encodeURIComponent(id)}/role`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'include',
-    body: JSON.stringify({ role }),
+    body: JSON.stringify({ role, parentId }),
   })
   if (res.status === 403) throw new Error('Alleen een administrator mag rollen aanpassen.')
   if (res.status === 400) throw new Error(await problemText(res))

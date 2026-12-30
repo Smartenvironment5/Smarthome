@@ -7,7 +7,7 @@ import DashboardPage from '../pages/DashboardPage.jsx'
 import ProfilePage from '../pages/ProfilePage.jsx'
 import { timeOf } from '../utils/formatters.js'
 
-export default function MainLayout({ devices, loading, error, onRetry, isAdmin, onLogout }) {
+export default function MainLayout({ devices, rooms = [], onRoomsChanged, loading, error, onRetry, isAdmin, onLogout }) {
   const [view, setView] = useState('overview') // 'overview', 'account', 'users' of een deviceId
   const [menu, setMenu] = useState(false)
   const room = devices.find((d) => d.deviceId === view)
@@ -49,7 +49,7 @@ export default function MainLayout({ devices, loading, error, onRetry, isAdmin, 
         />
 
         {isProfile ? (
-          <ProfilePage />
+          <ProfilePage onRoomsChanged={onRoomsChanged} />
         ) : isAccount ? (
           <CreateAccount />
         ) : isUsers ? (
@@ -94,7 +94,7 @@ export default function MainLayout({ devices, loading, error, onRetry, isAdmin, 
         ) : room ? (
           <DashboardPage key={room.deviceId} latest={room} />
         ) : (
-          <SensorDashboard devices={devices} open={setView} />
+          <SensorDashboard devices={devices} rooms={rooms} open={setView} />
         )}
       </main>
     </div>

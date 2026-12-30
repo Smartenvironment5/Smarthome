@@ -1,11 +1,22 @@
-import { useState } from 'react'
-import { createUser } from '../api/userService.js'
+import { useCallback, useEffect, useState } from 'react'
+import { createUser, fetchUsers } from '../api/userService.js'
 import { ROLES } from '../utils/formatters.js'
 
-const EMPTY = { username: '', email: '', password: '', birthDate: '', phoneNumber: '', address: '', role: 'Parent' }
+const EMPTY = {
+  username: '',
+  email: '',
+  password: '',
+  birthDate: '',
+  phoneNumber: '',
+  address: '',
+  role: 'Parent',
+  parentId: '',
+}
 
 function validate(f) {
-  if (Object.values(f).some((v) => !v.trim())) return 'Vul alle velden in.'
+  const required = [f.username, f.email, f.password, f.birthDate, f.phoneNumber, f.address, f.role]
+  if (required.some((v) => !v.trim())) return 'Vul alle velden in.'
+  if (f.role === 'Child' && !f.parentId.trim()) return 'Kies een ouder om dit kind aan te koppelen.'
   if (!/^\S+@\S+\.\S+$/.test(f.email)) return 'Vul een geldig e-mailadres in.'
   if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/.test(f.password))
     return 'Wachtwoord moet minimaal 8 tekens hebben, met een hoofdletter, kleine letter, cijfer en speciaal teken.'
@@ -16,11 +27,29 @@ function validate(f) {
 
 export default function CreateAccount() {
   const [form, setForm] = useState(EMPTY)
+  const [parents, setParents] = useState([])
   const [error, setError] = useState('')
   const [done, setDone] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const set = (key) => (e) => setForm({ ...form, [key]: e.target.value })
+  const loadParents = useCallback(() => {
+    fetchUsers()
+      .then((users) => setParents(users.filter((u) => u.role === 'Parent')))
+      .catch(() => setParents([]))
+  }, [])
+
+  useEffect(() => {
+    loadParents()
+  }, [loadParents])
+
+  const set = (key) => (e) => {
+    const value = e.target.value
+    setForm((prev) => ({
+      ...prev,
+      [key]: value,
+      ...(key === 'role' && value !== 'Child' ? { parentId: '' } : {}),
+    }))
+  }
 
   async function submit(e) {
     e.preventDefault()
@@ -30,11 +59,15 @@ export default function CreateAccount() {
     setError('')
     setBusy(true)
     try {
-      const created = await createUser(form)
-      // Toon de rol die de backend heeft gegeven.
+      const payload = {
+        ...form,
+        parentId: form.role === 'Child' ? form.parentId : null,
+      }
+      const created = await createUser(payload)
       const roles = created.roles.map((r) => ROLES.find((x) => x.value === r)?.label ?? r).join(', ')
       setDone(`Account voor ${created.email} is aangemaakt (rol: ${roles}).`)
       setForm(EMPTY)
+      loadParents()
     } catch (err) {
       setError(err instanceof TypeError ? 'Backend niet bereikbaar. Probeer het later opnieuw.' : err.message)
     } finally {
@@ -61,6 +94,22 @@ export default function CreateAccount() {
             {ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
           </select>
         </label>
+
+        {form.role === 'Child' && (
+          <label>Gekoppelde ouder
+            <select value={form.parentId} onChange={set('parentId')}>
+              <option value="">-- Kies een ouder --</option>
+              {parents.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.userName} ({p.email})
+                </option>
+              ))}
+            </select>
+            {parents.length === 0 && (
+              <span className="muted small">Maak eerst een account met rol Ouder aan om een Kind te kunnen koppelen.</span>
+            )}
+          </label>
+        )}
       </div>
 
       {error && <div className="error" role="alert">{error}</div>}

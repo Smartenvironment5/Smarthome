@@ -67,9 +67,13 @@ public static class ProfileEndpoints
 	{
 		var roles = await userManager.GetRolesAsync(user);
 
-		// Alleen de API-koppelingen (kamers) van deze gebruiker
+		// Een kind ziet automatisch de API-koppelingen (kamers) van zijn gekoppelde ouder
+		var ownerId = roles.Contains(AppRoles.Child) && user.ParentId is not null
+			? user.ParentId
+			: user.Id;
+
 		var apiLinks = await db.Rooms
-			.Where(r => r.UserId == user.Id && r.ApiLink != null)
+			.Where(r => r.UserId == ownerId && r.ApiLink != null)
 			.Select(r => r.ApiLink!)
 			.ToListAsync();
 

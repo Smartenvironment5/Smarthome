@@ -26,12 +26,16 @@ public static class UserEndpoints
 		group.MapPatch("/{id}/role", async Task<Results<NoContent, NotFound, ValidationProblem>> (
 			string id, ChangeRoleDto dto, IUserService service) =>
 		{
-			return await service.ChangeRoleAsync(id, dto.Role) switch
+			return await service.ChangeRoleAsync(id, dto.Role, dto.ParentId) switch
 			{
 				ChangeRoleResult.Ok => TypedResults.NoContent(),
 				ChangeRoleResult.NotFound => TypedResults.NotFound(),
 				ChangeRoleResult.InvalidRole => Fout("Kies een geldige rol."),
-				_ => Fout("Je kunt de laatste administrator geen andere rol geven.")
+				ChangeRoleResult.LastAdmin => Fout("Je kunt de laatste administrator geen andere rol geven."),
+				ChangeRoleResult.ParentRequired => Fout("Een kind moet gekoppeld zijn aan een ouder."),
+				ChangeRoleResult.InvalidParent => Fout("De gekozen gebruiker is geen geldige ouder."),
+				ChangeRoleResult.HasLinkedChildren => Fout("Deze ouder heeft nog gekoppelde kinderen. Koppel die eerst aan een andere ouder."),
+				_ => Fout("Rol aanpassen is mislukt.")
 			};
 		});
 
@@ -77,6 +81,7 @@ public static class UserEndpoints
 			{
 				DeleteUserResult.Ok => TypedResults.NoContent(),
 				DeleteUserResult.NotFound => TypedResults.NotFound(),
+				DeleteUserResult.HasLinkedChildren => Fout("account", ["Deze ouder heeft nog gekoppelde kinderen. Koppel of verwijder die eerst."]),
 				_ => Fout("account", ["Je kunt je eigen account niet verwijderen."])
 			};
 		});

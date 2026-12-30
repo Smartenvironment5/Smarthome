@@ -1,14 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import LandingPage from './pages/LandingPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import MainLayout from './components/MainLayout.jsx'
 import { POLL_MS, fetchLatest } from './api/sensorService.js'
 import { fetchCurrentUser, logout } from './api/authService.js'
+import { fetchRooms } from './api/roomService.js'
 
 export default function App() {
   const [screen, setScreen] = useState('landing') // landing | login | forgot | app
   const [user, setUser] = useState(null) // { email, roles } uit de login-response
   const [devices, setDevices] = useState([]) // laatste meting per meetpunt
+  const [rooms, setRooms] = useState([]) // kamers van de gebruiker (of gekoppelde ouder bij een kind)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [poging, setPoging] = useState(0)
@@ -24,6 +26,15 @@ export default function App() {
     })
     return () => {
       cancelled = true
+    }
+  }, [])
+
+  const loadRooms = useCallback(async () => {
+    try {
+      const list = await fetchRooms()
+      setRooms(list)
+    } catch {
+      setRooms([])
     }
   }, [])
 
@@ -49,12 +60,13 @@ export default function App() {
       }
     }
     load()
+    loadRooms()
     const id = setInterval(load, POLL_MS)
     return () => {
       stop = true
       clearInterval(id)
     }
-  }, [screen, poging])
+  }, [screen, poging, loadRooms])
 
   if (screen === 'landing') {
     return <LandingPage onLogin={() => setScreen('login')} />
@@ -64,6 +76,8 @@ export default function App() {
     return (
       <MainLayout
         devices={devices}
+        rooms={rooms}
+        onRoomsChanged={loadRooms}
         loading={loading}
         error={error}
         onRetry={() => {
@@ -77,6 +91,7 @@ export default function App() {
           await logout().catch(() => {})
           setUser(null)
           setDevices([])
+          setRooms([])
           setLoading(true)
           setError('')
           setScreen('login')

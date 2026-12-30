@@ -1,8 +1,12 @@
 using System.Net;
 using System.Net.Http.Json;
 
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+
 using SmartHome.Api.Dtos.Auth;
 using SmartHome.Api.Dtos.Room;
+using SmartHome.Api.Models;
 
 namespace TestAPI.Tests;
 
@@ -77,5 +81,58 @@ public class AutorisatieTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         var bestaatNog = await eigenaar.GetAsync($"/rooms/{kamer.Id}");
         Assert.Equal(HttpStatusCode.OK, bestaatNog.StatusCode);
+    }
+
+    [Fact] // INT-13
+    public async Task Kind_zonder_ouder_registreren_400()
+    {
+        var admin = factory.CreateClient();
+        await admin.PostAsJsonAsync("/api/auth/login", new LoginDto("admin@example.com", "Admin123!"));
+
+        var kind = new RegisterDto(
+            $"kind{Guid.NewGuid():N}", $"{Guid.NewGuid():N}@test.nl", "Test123!",
+            new DateOnly(2015, 3, 1), "0612345678", "Teststraat 1", AppRoles.Child, null);
+
+        var response = await admin.PostAsJsonAsync("/api/auth/register", kind);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact] // INT-14
+    public async Task Kind_koppelen_aan_niet_ouder_400()
+    {
+        var admin = factory.CreateClient();
+        await admin.PostAsJsonAsync("/api/auth/login", new LoginDto("admin@example.com", "Admin123!"));
+
+        using var scope = factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+        var adminUser = await userManager.FindByEmailAsync("admin@example.com");
+
+        var kind = new RegisterDto(
+            $"kind{Guid.NewGuid():N}", $"{Guid.NewGuid():N}@test.nl", "Test123!",
+            new DateOnly(2015, 3, 1), "0612345678", "Teststraat 1", AppRoles.Child, adminUser!.Id);
+
+        var response = await admin.PostAsJsonAsync("/api/auth/register", kind);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact] // INT-15
+    public async Task Kind_krijgt_automatisch_kamers_van_ouder_200()
+    {
+        var ouder = await factory.MaakClientAsync(AppRoles.Parent);
+        var ouderInfo = await ouder.GetFromJsonAsync<UserInfoDto>("/api/auth/me");
+        await ouder.PostAsJsonAsync("/rooms", new RoomCreateDto("Woonkamer", "https://example.com/woonkamer"));
+
+        using var scope = factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+        var ouderUser = await userManager.FindByEmailAsync(ouderInfo!.Email);
+
+        var kind = await factory.MaakClientAsync(AppRoles.Child, ouderUser!.Id);
+        var kamers = await kind.GetFromJsonAsync<List<RoomResponse>>("/rooms/list");
+
+        Assert.NotNull(kamers);
+        Assert.Single(kamers);
+        Assert.Equal("Woonkamer", kamers[0].Name);
     }
 }

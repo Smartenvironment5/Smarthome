@@ -22,7 +22,7 @@ function alertsFor(devices) {
   return alerts
 }
 
-export default function SensorDashboard({ devices, open }) {
+export default function SensorDashboard({ devices, rooms = [], open }) {
   const alerts = alertsFor(devices)
   return (
     <div className="stack">
@@ -40,6 +40,28 @@ export default function SensorDashboard({ devices, open }) {
           </div>
         </div>
       )}
+
+      {rooms.length > 0 && (
+        <div className="stack">
+          <div className="chart-title">Gekoppelde kamers</div>
+          <div className="room-grid">
+            {rooms.map((r) => (
+              <div key={r.id} className="card room-card">
+                <div className="room-head">
+                  <div className="room-name">
+                    <div className="icon-box">
+                      <span className="ms" aria-hidden="true">meeting_room</span>
+                    </div>
+                    {r.name}
+                  </div>
+                </div>
+                {r.apiLink && <div className="muted small api-link">{r.apiLink}</div>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="room-grid">
         <WeatherCard />
         {devices.map((d) => (
