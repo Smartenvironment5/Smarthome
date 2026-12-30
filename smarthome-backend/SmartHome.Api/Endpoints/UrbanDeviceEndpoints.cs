@@ -8,8 +8,8 @@ public static class UrbanDeviceEndpoints
 	public static void MapUrbanDeviceEnpoints(this IEndpointRouteBuilder app)
 	{
 		var group = app.MapGroup("/devices")
-			.WithTags("UrbanDevice");
-			//.RequireAuthorization();
+			.WithTags("UrbanDevice")
+			.RequireAuthorization();
 
 		group.MapGet("list", (UrbanApiPoller poller) => poller.Latest.Keys.ToList());
 		
