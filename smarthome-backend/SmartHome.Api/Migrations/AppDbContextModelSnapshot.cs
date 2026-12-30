@@ -220,6 +220,9 @@ namespace SmartHome.Api.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<string>("ParentId")
+                        .HasColumnType("text");
+
                     b.Property<string>("PasswordHash")
                         .HasColumnType("text");
 
@@ -247,6 +250,8 @@ namespace SmartHome.Api.Migrations
                     b.HasIndex("NormalizedUserName")
                         .IsUnique()
                         .HasDatabaseName("UserNameIndex");
+
+                    b.HasIndex("ParentId");
 
                     b.ToTable("AspNetUsers", (string)null);
                 });
@@ -315,6 +320,18 @@ namespace SmartHome.Api.Migrations
 
             modelBuilder.Entity("SmartHome.Api.Models.User", b =>
                 {
+                    b.HasOne("SmartHome.Api.Models.User", "Parent")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Parent");
+                });
+
+            modelBuilder.Entity("SmartHome.Api.Models.User", b =>
+                {
+                    b.Navigation("Children");
+
                     b.Navigation("Rooms");
                 });
 #pragma warning restore 612, 618
