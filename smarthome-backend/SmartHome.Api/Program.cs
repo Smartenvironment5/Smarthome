@@ -84,6 +84,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseForwardedHeaders();
 app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseAuthorization();
