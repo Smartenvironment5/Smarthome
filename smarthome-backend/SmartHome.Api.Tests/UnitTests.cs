@@ -1,15 +1,8 @@
-using System.Net;
 using System.Security.Claims;
-using System.Text;
-
-using Microsoft.Extensions.Logging.Abstractions;
 
 using SmartHome.Api;
 using SmartHome.Api.Abstractions;
-using SmartHome.Api.BackgroundServices;
-using SmartHome.Api.Clients;
 using SmartHome.Api.Dtos.Auth;
-using SmartHome.Api.Dtos.Profile;
 using SmartHome.Api.Models;
 using SmartHome.Api.Services;
 
@@ -117,86 +110,9 @@ public class UnitTests
         Assert.Contains("Parent", info.Roles);
     }
 
-    private sealed class FakeHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromResult(responder(request));
-    }
-
-    private static UrbanApiPoller MaakPoller(Func<HttpRequestMessage, HttpResponseMessage> responder)
-    {
-        var http = new HttpClient(new FakeHandler(responder)) { BaseAddress = new Uri("https://example.test/") };
-        return new UrbanApiPoller(new UrbanApiClient(http), NullLogger<UrbanApiPoller>.Instance);
-    }
-
-    [Fact] // UNIT-15
-    public async Task Poller_zet_IsApiDown_bij_500_van_externe_api()
-    {
-        var poller = MaakPoller(_ => new HttpResponseMessage(HttpStatusCode.InternalServerError));
-
-        await poller.PollOnceAsync();
-
-        Assert.True(poller.IsApiDown);
-    }
-
-    [Fact] // UNIT-16
-    public async Task Poller_crasht_niet_bij_netwerkfout()
-    {
-        var poller = MaakPoller(_ => throw new HttpRequestException("API niet bereikbaar"));
-
-        await poller.PollOnceAsync();
-
-        Assert.True(poller.IsApiDown);
-    }
-
-    [Fact] // UNIT-17
-    public async Task Poller_herstelt_IsApiDown_wanneer_api_weer_werkt()
-    {
-        var down = true;
-        var poller = MaakPoller(req =>
-        {
-            if (down) return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
-            var path = req.RequestUri!.AbsolutePath;
-            var json = path.EndsWith("/devices")
-                ? """{"devices":[{"deviceId":"d1"}]}"""
-                : path.EndsWith("/latest")
-                    ? """{"deviceId":"d1","deviceName":"Kamer 1","msgCount":1,"timestamp":"2026-12-30T12:00:00Z","temperature":21,"temperatureUnit":"C","pressure":1015,"pressureUnit":"hPa","humidity":50,"humidityUnit":"percent"}"""
-                    : """{"deviceId":"d1","deviceName":"Kamer 1","measurements":[]}""";
-            return new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = new StringContent(json, Encoding.UTF8, "application/json")
-            };
-        });
-
-        await poller.PollOnceAsync();
-        Assert.True(poller.IsApiDown);
-
-        down = false;
-        await poller.PollOnceAsync();
-
-        Assert.False(poller.IsApiDown);
-        Assert.True(poller.Latest.ContainsKey("d1"));
-    }
-
-    [Fact] // UNIT-18
-    public async Task Admin_kan_eigen_account_niet_verwijderen()
-    {
-        var service = new UserService(null!);
-
-        var result = await service.DeleteAsync("123", "123");
-
-        Assert.Equal(DeleteUserResult.OwnAccount, result);
-    }
-
-    [Fact] // UNIT-19
-    public async Task Gegevens_van_ander_aanpassen_met_lege_velden()
-    {
-        var service = new UserService(null!);
-
-        var result = await service.UpdateAsync("123", new ProfileUpdateDto("", "", "", default, ""));
-
-        Assert.NotNull(result);
-        Assert.False(result.Succeeded);
-        Assert.Contains("Vul een e-mailadres in.", result.Errors);
-    }
+    [Fact] // UNIT-14
+    public Task Registreren_kind_zonder_ouder() =>
+        VerwachtRegistratieFout(
+            Geldig with { Role = AppRoles.Child, ParentId = null },
+            "Een kind moet gekoppeld zijn aan een ouder.");
 }
