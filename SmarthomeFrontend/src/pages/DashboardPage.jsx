@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import SensorChart from '../components/SensorChart.jsx'
 import { Badge } from '../components/SensorCard.jsx'
 import { POLL_MS, fetchTelemetry, fetchWeatherHistory } from '../api/sensorService.js'
@@ -10,26 +10,37 @@ export default function DashboardPage({ latest }) {
   const [metric, setMetric] = useState('temperature')
   const [readings, setReadings] = useState(null) // null = laden of niet beschikbaar
   const [error, setError] = useState('')
+  const [poging, setPoging] = useState(0)
+  const forceRefreshRef = useRef(false)
   const [buiten, setBuiten] = useState([]) // buitenweer van de afgelopen uren
   const [metBuiten, setMetBuiten] = useState(false) // binnen en buiten vergelijken aan/uit
   const id = latest.deviceId
 
-  const loadHistory = useCallback(async (refresh = false) => {
-    try {
-      const list = await fetchTelemetry(id, refresh)
-      setReadings(list)
-      setError('')
-    } catch (err) {
-      setReadings(null)
-      setError(err.message || 'Historie kon niet worden opgehaald. Probeer het later opnieuw.')
-    }
-  }, [id])
-
   useEffect(() => {
-    loadHistory(false)
-    const timer = setInterval(() => loadHistory(false), POLL_MS)
-    return () => clearInterval(timer)
-  }, [loadHistory])
+    let stop = false
+    async function loadHistory() {
+      const refresh = forceRefreshRef.current
+      forceRefreshRef.current = false
+      try {
+        const list = await fetchTelemetry(id, refresh)
+        if (!stop) {
+          setReadings(list)
+          setError('')
+        }
+      } catch (err) {
+        if (!stop) {
+          setReadings(null)
+          setError(err.message || 'Historie kon niet worden opgehaald. Probeer het later opnieuw.')
+        }
+      }
+    }
+    loadHistory()
+    const timer = setInterval(loadHistory, POLL_MS)
+    return () => {
+      stop = true
+      clearInterval(timer)
+    }
+  }, [id, poging])
 
   // Buitenweer ophalen, elke 15 minuten (zo vaak ververst Open-Meteo)
   useEffect(() => {
@@ -75,7 +86,16 @@ export default function DashboardPage({ latest }) {
               </div>
               <div className="placeholder-title">Grafiek niet beschikbaar</div>
               <p className="placeholder-text">{error}</p>
-              <button type="button" className="btn-retry" onClick={() => loadHistory(true)}>
+              <button
+                type="button"
+                className="btn-retry"
+                onClick={() => {
+                  forceRefreshRef.current = true
+                  setError('')
+                  setReadings(null)
+                  setPoging((p) => p + 1)
+                }}
+              >
                 <span className="ms" aria-hidden="true">refresh</span>
                 Opnieuw proberen
               </button>

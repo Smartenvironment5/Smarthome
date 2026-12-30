@@ -8,7 +8,7 @@ public class UrbanApiPoller(UrbanApiClient client, ILogger<UrbanApiPoller> logge
 {
 	private readonly SemaphoreSlim _pollLock = new(1, 1);
 	private DateTime _lastManualAttemptUtc = DateTime.MinValue;
-	private static readonly TimeSpan RetryCooldown = TimeSpan.FromSeconds(5);
+	private static readonly TimeSpan RetryCooldown = TimeSpan.FromSeconds(15);
 
 	// Per device de laatste meting en historie. Endpoints lezen alleen deze cache,
 	// zodat bezoekers de rate limit van Urban Sense (60 per minuut) nooit raken.
@@ -26,17 +26,37 @@ public class UrbanApiPoller(UrbanApiClient client, ILogger<UrbanApiPoller> logge
 		while (await timer.WaitForNextTickAsync(ct));
 	}
 
-	// Handmatige herpoging (knop "Opnieuw proberen") met korte cooldown tegen de rate limit.
+	// Handmatige herpoging (knop "Opnieuw proberen") met 15s cooldown binnen de lock tegen de rate limit.
 	public async Task PollNowAsync(CancellationToken ct = default)
 	{
-		if (DateTime.UtcNow - _lastManualAttemptUtc < RetryCooldown) return;
-		_lastManualAttemptUtc = DateTime.UtcNow;
-		await PollOnceAsync(ct);
+		await _pollLock.WaitAsync(ct);
+		try
+		{
+			if (DateTime.UtcNow - _lastManualAttemptUtc < RetryCooldown) return;
+			_lastManualAttemptUtc = DateTime.UtcNow;
+			await PollCoreAsync(ct);
+		}
+		finally
+		{
+			_pollLock.Release();
+		}
 	}
 
 	public async Task PollOnceAsync(CancellationToken ct = default)
 	{
 		await _pollLock.WaitAsync(ct);
+		try
+		{
+			await PollCoreAsync(ct);
+		}
+		finally
+		{
+			_pollLock.Release();
+		}
+	}
+
+	private async Task PollCoreAsync(CancellationToken ct)
+	{
 		try
 		{
 			var devices = await client.GetDevicesAsync(ct);
@@ -89,10 +109,6 @@ public class UrbanApiPoller(UrbanApiClient client, ILogger<UrbanApiPoller> logge
 		{
 			IsApiDown = true;
 			logger.LogWarning(ex, "Polling external API failed");
-		}
-		finally
-		{
-			_pollLock.Release();
 		}
 	}
 }
