@@ -10,8 +10,9 @@ function validate(f) {
   return ''
 }
 
-// Kaart "Mijn gegevens": eerst bekijken, met "Aanpassen" kun je de gegevens wijzigen
-export default function ProfileDetails({ profiel, gegevens, onSaved }) {
+// Kaart "Mijn gegevens": eerst bekijken, met "Aanpassen" kun je de gegevens wijzigen.
+// De admin gebruikt dezelfde kaart voor een ander account (met een eigen titel en save-functie).
+export default function ProfileDetails({ profiel, gegevens, onSaved, titel = 'Mijn gegevens', save = updateProfile }) {
   const [bewerken, setBewerken] = useState(false)
   const [form, setForm] = useState(null)
   const [error, setError] = useState('')
@@ -41,8 +42,8 @@ export default function ProfileDetails({ profiel, gegevens, onSaved }) {
     setError('')
     setBusy(true)
     try {
-      onSaved(await updateProfile(form))
-      setDone('Je gegevens zijn opgeslagen.')
+      onSaved(await save(form))
+      setDone('De gegevens zijn opgeslagen.')
       setBewerken(false)
     } catch (err) {
       setError(err.message)
@@ -56,7 +57,7 @@ export default function ProfileDetails({ profiel, gegevens, onSaved }) {
       <div className="room-head">
         <div className="room-name">
           <div className="icon-box"><span className="ms" aria-hidden="true">person</span></div>
-          Mijn gegevens
+          {titel}
         </div>
         {!bewerken && (
           <button type="button" className="link-btn" onClick={start}>
