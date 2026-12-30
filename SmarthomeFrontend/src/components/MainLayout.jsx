@@ -1,3 +1,4 @@
+
 import { useState } from 'react'
 import Navbar, { AccountTopbar } from './Navbar.jsx'
 import CreateAccount from './CreateAccount.jsx'
@@ -7,19 +8,30 @@ import DashboardPage from '../pages/DashboardPage.jsx'
 import ProfilePage from '../pages/ProfilePage.jsx'
 import { timeOf } from '../utils/formatters.js'
 
-export default function MainLayout({ devices, loading, error, onRetry, isAdmin, onLogout }) {
-  const [view, setView] = useState('overview') // 'overview', 'account', 'users' of een deviceId
+export default function MainLayout({ devices, rooms, loading, error, onRetry, isAdmin, onLogout }) {
+  const [view, setView] = useState('overview')
   const [menu, setMenu] = useState(false)
-  const room = devices.find((d) => d.deviceId === view)
+
+  const selectedRoom = rooms.find((r) => r.id === view)
+
+  const room = selectedRoom
+    ? devices.find((d) => {
+        const deviceId = new URL(selectedRoom.apiLink).pathname.split('/').filter(Boolean).at(-1)
+        return d.deviceId === deviceId
+      })
+    : null
+
   const isAccount = isAdmin && view === 'account'
   const isUsers = isAdmin && view === 'users'
   const lastTs = devices.map((d) => d.timestamp).sort().at(-1)
   const isProfile = view === 'profile'
 
   const nav = [{ id: 'overview', icon: 'dashboard', label: 'Overzicht' }].concat(
-    devices.map((d) => ({ id: d.deviceId, icon: 'sensors', label: d.deviceName })),
+    rooms.map((r) => ({ id: r.id, icon: 'sensors', label: r.name })),
   )
-  nav.push({ id: 'profile', icon: 'account_circle', label: 'Mijn profiel' }) // onderaan in de zijbalk
+
+  nav.push({ id: 'profile', icon: 'account_circle', label: 'Mijn profiel' })
+
   const go = (id) => {
     setView(id)
     setMenu(false)
@@ -27,7 +39,8 @@ export default function MainLayout({ devices, loading, error, onRetry, isAdmin, 
 
   let crumb = `Alle kamers${lastTs ? ` · laatst bijgewerkt ${timeOf(lastTs)}` : ''}`
   let title = 'Overzicht'
-  if (room) [crumb, title] = [`Overzicht / ${room.deviceName}`, room.deviceName]
+
+  if (selectedRoom) [crumb, title] = [`Overzicht / ${selectedRoom.name}`, selectedRoom.name]
   if (isProfile) [crumb, title] = ['Account', 'Mijn profiel']
   if (isAccount) [crumb, title] = ['Beheer', 'Account aanmaken']
   if (isUsers) [crumb, title] = ['Beheer', 'Gebruikers en rollen']
@@ -54,6 +67,13 @@ export default function MainLayout({ devices, loading, error, onRetry, isAdmin, 
           <CreateAccount />
         ) : isUsers ? (
           <UserRoles />
+        ) : selectedRoom && !room ? (
+          <div className="card placeholder-card">
+            <div className="placeholder-title">Sensordata niet beschikbaar</div>
+            <p className="muted small">
+              Er zijn momenteel geen metingen beschikbaar voor deze kamer.
+            </p>
+          </div>
         ) : error ? (
           <div className="card placeholder-card error-state" role="alert">
             <div className="icon-box error-box">

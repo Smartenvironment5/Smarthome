@@ -4,6 +4,7 @@ import LoginPage from './pages/LoginPage.jsx'
 import MainLayout from './components/MainLayout.jsx'
 import { POLL_MS, fetchLatest } from './api/sensorService.js'
 import { fetchCurrentUser, logout } from './api/authService.js'
+import { fetchRooms } from './api/roomService.js'
 
 export default function App() {
   const [screen, setScreen] = useState('landing') // landing | login | forgot | app
@@ -12,6 +13,7 @@ export default function App() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [poging, setPoging] = useState(0)
+  const [rooms, setRooms] = useState([])
 
   useEffect(() => {
     let cancelled = false
@@ -25,6 +27,24 @@ export default function App() {
       cancelled = true
     }
   }, [])
+
+  useEffect(() => {
+  if (screen !== 'app') return
+
+  let cancelled = false
+
+  fetchRooms()
+    .then((list) => {
+      if (!cancelled) setRooms(list)
+    })
+    .catch((err) => {
+      console.error('Kamers ophalen mislukt:', err)
+    })
+
+  return () => {
+    cancelled = true
+  }
+}, [screen])
 
   useEffect(() => {
     if (screen !== 'app') return
@@ -60,6 +80,7 @@ export default function App() {
   if (screen === 'app') {
     return (
       <MainLayout
+        rooms={rooms}
         devices={devices}
         loading={loading}
         error={error}

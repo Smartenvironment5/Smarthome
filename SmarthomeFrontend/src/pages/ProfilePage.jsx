@@ -73,7 +73,7 @@ export default function ProfilePage() {
   if (!profiel) return <div className="card muted">Profiel laden…</div>
 
   // Alleen een Ouder mag een API koppelen (backend: POST /rooms)
-  const magKoppelen = profiel.roles.includes('Parent')
+  const magKoppelen = profiel.roles.includes('Parent', 'Administrator')
 
   const gegevens = [
     ['Gebruikersnaam', profiel.userName],
