@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import SensorChart from '../components/SensorChart.jsx'
 import { Badge } from '../components/SensorCard.jsx'
 import { POLL_MS, fetchTelemetry, fetchWeatherHistory } from '../api/sensorService.js'
-import { METRICS, fmt, statusOf, timeOf } from '../utils/formatters.js'
+import { METRICS, fmt, statusOfReading, timeOf } from '../utils/formatters.js'
 
 const KEYS = Object.keys(METRICS)
 
@@ -99,7 +99,7 @@ export default function DashboardPage({ latest }) {
 
       <div className="panel-grid">
         {KEYS.map((k) => {
-          const s = statusOf(k, latest[k])
+          const s = statusOfReading(k, latest)
           return (
             <div key={k} className={`card panel ring-${s}`}>
               <div className="room-name small-name">
