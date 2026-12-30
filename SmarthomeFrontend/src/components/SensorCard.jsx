@@ -1,4 +1,4 @@
-import { METRICS, STATUS, fmt, isValid, statusOf } from '../utils/formatters.js'
+import { METRICS, STATUS, fmt, isMetricValid, statusOfReading } from '../utils/formatters.js'
 
 const KEYS = Object.keys(METRICS)
 
@@ -27,10 +27,10 @@ export default function SensorCard({ device, onOpen }) {
       {KEYS.map((k) => (
         <div key={k} className="metric-row">
           <span className="muted">{METRICS[k].label}</span>
-          {isValid(k, device[k]) ? (
+          {isMetricValid(k, device) ? (
             <span className="metric-val">
               <b>{fmt(device[k], METRICS[k].dec)}</b> <small>{METRICS[k].unit}</small>
-              <Badge status={statusOf(k, device[k])} />
+              <Badge status={statusOfReading(k, device)} />
             </span>
           ) : (
             <Badge status="invalid" />

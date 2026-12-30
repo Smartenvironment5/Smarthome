@@ -3,7 +3,7 @@ import { get, send } from './apiClient.js'
 // Backend (RoomEndpoints): een kamer is een naam + API-link van de ingelogde gebruiker.
 export const fetchRooms = () => get('/rooms/list')
 
-// Alleen een Ouder mag een kamer toevoegen. Geeft { id, name, apiLink } terug.
+// Ouder of Admin mag een kamer/API toevoegen. Geeft { id, name, apiLink } terug.
 export const createRoom = (name, apiLink) => send('POST', '/rooms', { name, apiLink })
 
 // Geldige URL-structuur: http(s)://host... (lege string of iets anders = ongeldig)

@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import LandingPage from './pages/LandingPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import MainLayout from './components/MainLayout.jsx'
 import { POLL_MS, fetchLatest } from './api/sensorService.js'
 import { fetchCurrentUser, logout } from './api/authService.js'
-import { fetchRooms } from './api/roomService.js'
 
 export default function App() {
   const [screen, setScreen] = useState('landing') // landing | login | forgot | app
@@ -13,7 +12,7 @@ export default function App() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [poging, setPoging] = useState(0)
-  const [rooms, setRooms] = useState([])
+  const forceRefreshRef = useRef(false)
 
   useEffect(() => {
     let cancelled = false
@@ -29,29 +28,13 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-  if (screen !== 'app') return
-
-  let cancelled = false
-
-  fetchRooms()
-    .then((list) => {
-      if (!cancelled) setRooms(list)
-    })
-    .catch((err) => {
-      console.error('Kamers ophalen mislukt:', err)
-    })
-
-  return () => {
-    cancelled = true
-  }
-}, [screen])
-
-  useEffect(() => {
     if (screen !== 'app') return
     let stop = false
     async function load() {
+      const refresh = forceRefreshRef.current
+      forceRefreshRef.current = false
       try {
-        const list = await fetchLatest()
+        const list = await fetchLatest(refresh)
         if (!stop) {
           setError('')
           setDevices(list.toSorted((a, b) => a.deviceId.localeCompare(b.deviceId)))
@@ -80,11 +63,15 @@ export default function App() {
   if (screen === 'app') {
     return (
       <MainLayout
-        rooms={rooms}
         devices={devices}
         loading={loading}
         error={error}
-        onRetry={() => setPoging((p) => p + 1)}
+        onRetry={() => {
+          forceRefreshRef.current = true
+          setError('')
+          setLoading(true)
+          setPoging((p) => p + 1)
+        }}
         isAdmin={user?.roles?.includes('Admin') ?? false}
         onLogout={async () => {
           await logout().catch(() => {})

@@ -67,21 +67,35 @@ builder.Services.AddCors(options =>
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IRoomService, RoomService>();
+builder.Services.AddValidation();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 builder.Services.AddHttpClient<UrbanApiClient>(options =>
 {
 	options.BaseAddress = new Uri("https://urban-sense-api.azure-api.net/urban-sense/");
+	options.Timeout = TimeSpan.FromSeconds(10);
 	options.DefaultRequestHeaders.Add("Ocp-Apim-Subscription-Key", builder.Configuration["UrbanSense:Key"]);
 });
 // Weer-API (Open-Meteo): gratis, geen key nodig
-builder.Services.AddHttpClient("weer", c => c.BaseAddress = new Uri("https://api.open-meteo.com/v1/"));
+builder.Services.AddHttpClient("weer", c =>
+{
+	c.BaseAddress = new Uri("https://api.open-meteo.com/v1/");
+	c.Timeout = TimeSpan.FromSeconds(10);
+});
 builder.Services.AddSingleton<UrbanApiPoller>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<UrbanApiPoller>());
 
 
 var app = builder.Build();
+
+// Vang onverwachte fouten af zodat stack-traces en API-keys nooit naar de frontend lekken.
+app.UseExceptionHandler(errApp => errApp.Run(async context =>
+{
+	await Results.Problem(
+		title: "Er ging iets mis op de server. Probeer het later opnieuw.",
+		statusCode: StatusCodes.Status500InternalServerError).ExecuteAsync(context);
+}));
 
 if (!app.Environment.IsDevelopment())
 {
@@ -129,12 +143,29 @@ app.MapUserEndpoints(); // admin: gebruikers en rollen (US-17)
 app.MapWeatherEndpoints(); // buitenweer (Open-Meteo): /weather en /weather/history
 app.MapProfileEndpoints(); // eigen profiel: /profile
 
-app.MapGet("/devices/latest", (UrbanApiPoller poller) => poller.Latest.Values)
-	.RequireAuthorization("HouseholdMember");
+app.MapGet("/devices/latest", async (UrbanApiPoller poller, CancellationToken ct, bool refresh = false) =>
+{
+	if (refresh) await poller.PollNowAsync(ct);
+	if (poller.IsApiDown)
+	{
+		return Results.Problem(
+			title: "De gekoppelde sensor-API is tijdelijk niet bereikbaar. Probeer het opnieuw.",
+			statusCode: StatusCodes.Status503ServiceUnavailable);
+	}
+	return Results.Ok(poller.Latest.Values);
+}).RequireAuthorization("HouseholdMember");
 
-app.MapGet("/devices/{deviceId}/telemetry", (string deviceId, UrbanApiPoller poller) =>
-	poller.Telemetry.TryGetValue(deviceId, out var history) ? Results.Ok(history) : Results.NotFound())
-	.RequireAuthorization("HouseholdMember");
+app.MapGet("/devices/{deviceId}/telemetry", async (string deviceId, UrbanApiPoller poller, CancellationToken ct, bool refresh = false) =>
+{
+	if (refresh) await poller.PollNowAsync(ct);
+	if (poller.IsApiDown)
+	{
+		return Results.Problem(
+			title: "De gekoppelde sensor-API is tijdelijk niet bereikbaar. Probeer het opnieuw.",
+			statusCode: StatusCodes.Status503ServiceUnavailable);
+	}
+	return poller.Telemetry.TryGetValue(deviceId, out var history) ? Results.Ok(history) : Results.NotFound();
+}).RequireAuthorization("HouseholdMember");
 
 app.Run();
 

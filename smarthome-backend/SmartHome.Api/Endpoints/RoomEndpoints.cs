@@ -25,7 +25,8 @@ public static class RoomEndpoints
 
 		group.MapPost("/",
 			async (RoomCreateDto createDto, ClaimsPrincipal principal, IRoomService roomService, CancellationToken ct) =>
-				await roomService.CreateAsync(createDto, principal.GetUserId(), ct)).RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.Parent });
+				await roomService.CreateAsync(createDto, principal.GetUserId(), ct))
+			.RequireAuthorization(new AuthorizeAttribute { Roles = $"{AppRoles.Parent},{AppRoles.Admin}" });
 		
 		group.MapPut("/{id:int}", async (int id, RoomUpdateDto dto, ClaimsPrincipal principal, IRoomService roomService, CancellationToken ct) =>
 			await roomService.UpdateAsync(id, dto, principal.GetUserId(), ct) is { } room
@@ -33,6 +34,7 @@ public static class RoomEndpoints
 				: Results.NotFound()).RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.Parent });
 		
 		group.MapDelete("/{id:int}", async (int id, ClaimsPrincipal principal, IRoomService roomService, CancellationToken ct) =>
-			await roomService.DeleteAsync(id, principal.GetUserId(), ct) ? Results.Ok() : Results.NotFound()).RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.Parent });
+			await roomService.DeleteAsync(id, principal.GetUserId(), ct) ? Results.Ok() : Results.NotFound())
+			.RequireAuthorization(new AuthorizeAttribute { Roles = $"{AppRoles.Parent},{AppRoles.Admin}" });
 	}
 }
