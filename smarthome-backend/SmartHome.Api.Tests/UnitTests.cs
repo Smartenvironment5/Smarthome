@@ -9,6 +9,7 @@ using SmartHome.Api.Abstractions;
 using SmartHome.Api.BackgroundServices;
 using SmartHome.Api.Clients;
 using SmartHome.Api.Dtos.Auth;
+using SmartHome.Api.Dtos.Profile;
 using SmartHome.Api.Models;
 using SmartHome.Api.Services;
 
@@ -175,5 +176,27 @@ public class UnitTests
 
         Assert.False(poller.IsApiDown);
         Assert.True(poller.Latest.ContainsKey("d1"));
+    }
+
+    [Fact] // UNIT-18
+    public async Task Admin_kan_eigen_account_niet_verwijderen()
+    {
+        var service = new UserService(null!);
+
+        var result = await service.DeleteAsync("123", "123");
+
+        Assert.Equal(DeleteUserResult.OwnAccount, result);
+    }
+
+    [Fact] // UNIT-19
+    public async Task Gegevens_van_ander_aanpassen_met_lege_velden()
+    {
+        var service = new UserService(null!);
+
+        var result = await service.UpdateAsync("123", new ProfileUpdateDto("", "", "", default, ""));
+
+        Assert.NotNull(result);
+        Assert.False(result.Succeeded);
+        Assert.Contains("Vul een e-mailadres in.", result.Errors);
     }
 }
