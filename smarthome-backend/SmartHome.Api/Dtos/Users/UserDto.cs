@@ -1,6 +1,6 @@
 namespace SmartHome.Api.Dtos.Users;
 
-public record UserListDto(
+public record UserDto(
 	string Id,
 	string UserName,
 	string Email,

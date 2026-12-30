@@ -67,6 +67,7 @@ builder.Services.AddCors(options =>
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IRoomService, RoomService>();
+builder.Services.AddScoped<IUrbanDeviceService, UrbanDeviceService>();
 builder.Services.AddValidation();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -129,13 +130,7 @@ app.MapRoomEndpoints();
 app.MapUserEndpoints(); // admin: gebruikers en rollen (US-17)
 app.MapWeatherEndpoints(); // buitenweer (Open-Meteo): /weather en /weather/history
 app.MapProfileEndpoints(); // eigen profiel: /profile
-
-app.MapGet("/devices/latest", (UrbanApiPoller poller) => poller.Latest.Values)
-	.RequireAuthorization("HouseholdMember");
-
-app.MapGet("/devices/{deviceId}/telemetry", (string deviceId, UrbanApiPoller poller) =>
-	poller.Telemetry.TryGetValue(deviceId, out var history) ? Results.Ok(history) : Results.NotFound())
-	.RequireAuthorization("HouseholdMember");
+app.MapUrbanDeviceEnpoints();
 
 app.Run();
 
