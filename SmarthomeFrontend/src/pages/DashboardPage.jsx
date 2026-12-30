@@ -14,9 +14,9 @@ export default function DashboardPage({ latest }) {
   const [metBuiten, setMetBuiten] = useState(false) // binnen en buiten vergelijken aan/uit
   const id = latest.deviceId
 
-  const loadHistory = useCallback(async () => {
+  const loadHistory = useCallback(async (refresh = false) => {
     try {
-      const list = await fetchTelemetry(id)
+      const list = await fetchTelemetry(id, refresh)
       setReadings(list)
       setError('')
     } catch (err) {
@@ -26,8 +26,8 @@ export default function DashboardPage({ latest }) {
   }, [id])
 
   useEffect(() => {
-    loadHistory()
-    const timer = setInterval(loadHistory, POLL_MS)
+    loadHistory(false)
+    const timer = setInterval(() => loadHistory(false), POLL_MS)
     return () => clearInterval(timer)
   }, [loadHistory])
 
@@ -75,7 +75,7 @@ export default function DashboardPage({ latest }) {
               </div>
               <div className="placeholder-title">Grafiek niet beschikbaar</div>
               <p className="placeholder-text">{error}</p>
-              <button type="button" className="btn-retry" onClick={loadHistory}>
+              <button type="button" className="btn-retry" onClick={() => loadHistory(true)}>
                 <span className="ms" aria-hidden="true">refresh</span>
                 Opnieuw proberen
               </button>

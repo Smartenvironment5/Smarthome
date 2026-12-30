@@ -3,16 +3,16 @@ import { get } from './apiClient.js'
 export const POLL_MS = 30000
 
 // Urban Sense-sensoren (via onze backend)
-export const fetchLatest = async () => {
-  const list = await get('/devices/latest')
+export const fetchLatest = async (refresh = false) => {
+  const list = await get(refresh ? '/devices/latest?refresh=true' : '/devices/latest')
   if (!Array.isArray(list)) {
     throw new Error('Ongeldige sensordata ontvangen van de API.')
   }
   return list.filter((d) => d && typeof d.deviceId === 'string' && typeof d.deviceName === 'string')
 }
 
-export const fetchTelemetry = async (deviceId) => {
-  const data = await get(`/devices/${encodeURIComponent(deviceId)}/telemetry`)
+export const fetchTelemetry = async (deviceId, refresh = false) => {
+  const data = await get(`/devices/${encodeURIComponent(deviceId)}/telemetry${refresh ? '?refresh=true' : ''}`)
   if (!Array.isArray(data?.measurements)) {
     throw new Error('Ongeldige meetgeschiedenis ontvangen van de API.')
   }
