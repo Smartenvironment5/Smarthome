@@ -8,18 +8,42 @@ import DashboardPage from '../pages/DashboardPage.jsx'
 import ProfilePage from '../pages/ProfilePage.jsx'
 import { timeOf } from '../utils/formatters.js'
 
-export default function MainLayout({ devices, rooms, loading, error, onRetry, isAdmin, onLogout }) {
+function deviceIdFromRoom(room) {
+  if (!room?.apiLink) return null
+  try {
+    return new URL(room.apiLink).pathname.split('/').filter(Boolean).at(-1) ?? null
+  } catch {
+    return null
+  }
+}
+
+export default function MainLayout({
+  devices = [],
+  rooms = [],
+  loading,
+  error,
+  onRetry,
+  isAdmin,
+  onLogout
+}) {
   const [view, setView] = useState('overview')
   const [menu, setMenu] = useState(false)
 
   const selectedRoom = rooms.find((r) => r.id === view)
-
   const room = selectedRoom
-    ? devices.find((d) => {
-        const deviceId = new URL(selectedRoom.apiLink).pathname.split('/').filter(Boolean).at(-1)
-        return d.deviceId === deviceId
-      })
+    ? devices.find((d) => d.deviceId === deviceIdFromRoom(selectedRoom))
     : null
+
+  const userDeviceIds = new Set(rooms.map(deviceIdFromRoom).filter(Boolean))
+  const userDevices = devices.filter((d) => userDeviceIds.has(d.deviceId))
+
+  const openByDeviceId = (deviceId) => {
+    const match = rooms.find((r) => deviceIdFromRoom(r) === deviceId)
+    if (match) setView(match.id)
+  }
+
+
+
 
   const isAccount = isAdmin && view === 'account'
   const isUsers = isAdmin && view === 'users'
@@ -114,7 +138,7 @@ export default function MainLayout({ devices, rooms, loading, error, onRetry, is
         ) : room ? (
           <DashboardPage key={room.deviceId} latest={room} />
         ) : (
-          <SensorDashboard devices={devices} open={setView} />
+          <SensorDashboard devices={userDevices} open={openByDeviceId} />
         )}
       </main>
     </div>

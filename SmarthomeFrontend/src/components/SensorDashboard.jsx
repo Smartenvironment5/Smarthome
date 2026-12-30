@@ -43,7 +43,7 @@ export default function SensorDashboard({ devices, open }) {
       <div className="room-grid">
         <WeatherCard />
         {devices.map((d) => (
-          <SensorCard key={d.deviceId} device={d} onOpen={open} />
+          <SensorCard  key={d.deviceId} device={d} onOpen={open} />
         ))}
       </div>
     </div>
