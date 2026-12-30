@@ -1,4 +1,4 @@
-import { get } from './apiClient.js'
+import { get, send } from './apiClient.js'
 
 // Backend (AuthEndpoints): alleen een ingelogde Admin mag accounts aanmaken.
 // Geeft bij succes { email, roles } terug.
@@ -30,6 +30,19 @@ export async function changeRole(id, role) {
   if (res.status === 400) throw new Error(await problemText(res))
   if (!res.ok) throw new Error('Rol aanpassen is mislukt. Probeer het later opnieuw.')
 }
+
+// Gegevens van één gebruiker, met zijn kamers/API's. Het wachtwoord stuurt de backend nooit mee.
+export const fetchUserDetails = (id) => get(`/users/${encodeURIComponent(id)}`)
+
+// Persoonsgegevens van een andere gebruiker opslaan. Geeft de nieuwe gegevens terug.
+export const updateUser = (id, gegevens) => send('PUT', `/users/${encodeURIComponent(id)}`, gegevens)
+
+// Naam en API-link van een kamer van een andere gebruiker aanpassen
+export const updateUserRoom = (id, roomId, name, apiLink) =>
+  send('PUT', `/users/${encodeURIComponent(id)}/rooms/${roomId}`, { name, apiLink })
+
+// Account verwijderen. De kamers en API-koppelingen van dit account gaan mee.
+export const deleteUser = (id) => send('DELETE', `/users/${encodeURIComponent(id)}`)
 
 // Bij 400 stuurt de backend een ValidationProblem: { errors: { registratie: ['...'] } }.
 async function problemText(res) {
