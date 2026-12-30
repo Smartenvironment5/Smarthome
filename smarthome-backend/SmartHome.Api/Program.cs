@@ -75,6 +75,14 @@ builder.Services.AddHttpClient("weer", c => c.BaseAddress = new Uri("https://api
 builder.Services.AddSingleton<UrbanApiPoller>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<UrbanApiPoller>());
 
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders =
+        ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 var app = builder.Build();
 
@@ -83,8 +91,8 @@ if (!app.Environment.IsDevelopment())
 	app.UseHsts();
 }
 
-app.UseHttpsRedirection();
 app.UseForwardedHeaders();
+app.UseHttpsRedirection();
 app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseAuthorization();
